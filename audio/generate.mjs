@@ -10,7 +10,7 @@ const LENGTH = SAMPLE_RATE * 30;
 const FADE = SAMPLE_RATE / 2;
 const TARGET_LUFS = -20;
 const MAX_TRUE_PEAK = -1;
-const CONTEXT = 3072;
+const CONTEXT = 2048;
 const PCM_INPUT = (path) => ['-f', 'f32le', '-ar', String(SAMPLE_RATE), '-ac', '2', '-i', path];
 
 const SOUNDS = {
@@ -72,24 +72,52 @@ function encode(pcm, gain, pcmPath, outPath) {
     wrapped[i] = pcm[frame * 2 + (i % 2)] * gain;
   }
   writeFileSync(pcmPath, Buffer.from(wrapped.buffer));
-  ffmpeg([...PCM_INPUT(pcmPath), '-c:a', 'aac', '-b:a', '128k', '-ar', String(SAMPLE_RATE), '-ac', '2', '-movflags', '+faststart', outPath]);
+  ffmpeg([...PCM_INPUT(pcmPath), '-c:a', 'aac', '-b:a', '128k', '-ar', String(SAMPLE_RATE), '-ac', '2', '-movie_timescale', String(SAMPLE_RATE), '-movflags', '+faststart', outPath]);
   trimToLoop(outPath, frames);
 }
 
-function boxOffset(file, type, from = 0) {
-  const at = file.indexOf(type, from, 'latin1');
-  if (at < 0) throw new Error(`No ${type} box in encoded file`);
-  return at + 4;
+function findBox(file, path, start = 0, end = file.length) {
+  const [type, ...rest] = path;
+  let at = start;
+  while (at + 8 <= end) {
+    let size = file.readUInt32BE(at);
+    let header = 8;
+    if (size === 1) {
+      size = Number(file.readBigUInt64BE(at + 8));
+      header = 16;
+    } else if (size === 0) {
+      size = end - at;
+    }
+    if (file.toString('latin1', at + 4, at + 8) === type) {
+      const body = at + header;
+      return rest.length ? findBox(file, rest, body, at + size) : body;
+    }
+    at += size;
+  }
+  throw new Error(`No ${type} box in encoded file`);
 }
 
 function trimToLoop(path, frames) {
   const file = readFileSync(path);
-  const elst = boxOffset(file, 'elst');
-  const primed = file.readUInt32BE(elst + 4 + 4 + 4);
-  file.writeUInt32BE(frames, elst + 4 + 4);
-  file.writeUInt32BE(primed + CONTEXT, elst + 4 + 4 + 4);
-  file.writeUInt32BE(frames, boxOffset(file, 'mvhd') + 4 + 4 + 4 + 4);
-  file.writeUInt32BE(frames, boxOffset(file, 'tkhd') + 4 + 4 + 4 + 4 + 4);
+  const expect = (body, offset, value, what) => {
+    if (file.readUInt32BE(body + offset) !== value) throw new Error(`Unexpected ${what} in encoded file`);
+  };
+  const mvhd = findBox(file, ['moov', 'mvhd']);
+  const tkhd = findBox(file, ['moov', 'trak', 'tkhd']);
+  const mdhd = findBox(file, ['moov', 'trak', 'mdia', 'mdhd']);
+  const elst = findBox(file, ['moov', 'trak', 'edts', 'elst']);
+  if (file[mvhd] !== 0) throw new Error('Unexpected mvhd version in encoded file');
+  if (file[tkhd] !== 0) throw new Error('Unexpected tkhd version in encoded file');
+  if (file[mdhd] !== 0) throw new Error('Unexpected mdhd version in encoded file');
+  if (file[elst] !== 0) throw new Error('Unexpected elst version in encoded file');
+  expect(elst, 4, 1, 'elst entry count');
+  expect(mvhd, 12, SAMPLE_RATE, 'movie timescale');
+  expect(mdhd, 12, SAMPLE_RATE, 'media timescale');
+  const primed = file.readUInt32BE(elst + 12);
+  file.writeUInt32BE(frames, mvhd + 16);
+  file.writeUInt32BE(frames, tkhd + 20);
+  file.writeUInt32BE(frames, elst + 8);
+  file.writeUInt32BE(primed + CONTEXT, elst + 12);
   writeFileSync(path, file);
 }
 
