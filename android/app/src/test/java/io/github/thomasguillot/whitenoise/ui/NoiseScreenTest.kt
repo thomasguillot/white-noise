@@ -1,0 +1,123 @@
+package io.github.thomasguillot.whitenoise.ui
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import io.github.thomasguillot.whitenoise.settings.Appearance
+import io.github.thomasguillot.whitenoise.settings.Settings
+import io.github.thomasguillot.whitenoise.settings.SleepTimer
+import io.github.thomasguillot.whitenoise.settings.Sound
+import io.github.thomasguillot.whitenoise.ui.plastc.PlastcTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class NoiseScreenTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val toggles = mutableListOf<Unit>()
+    private val sounds = mutableListOf<Sound>()
+    private val timers = mutableListOf<SleepTimer>()
+    private val appearances = mutableListOf<Appearance>()
+
+    private fun show(state: NoiseUiState) {
+        rule.setContent {
+            PlastcTheme(Appearance.LIGHT) {
+                NoiseScreen(
+                    state = state,
+                    onToggle = { toggles += Unit },
+                    onSound = { sounds += it },
+                    onTimer = { timers += it },
+                    onAppearance = { appearances += it },
+                )
+            }
+        }
+    }
+
+    private fun openSettings() {
+        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun noCountdownWithoutATimer() {
+        show(NoiseUiState(playing = true, settings = Settings(), countdown = null))
+
+        rule.onAllNodes(hasTextMatching(Regex("""\d+:\d\d"""))).assertCountEquals(0)
+        rule.onAllNodes(hasTextMatching(Regex("(?i)sleep timer"))).assertCountEquals(0)
+    }
+
+    @Test
+    fun countdownShowsUnderTheKeyWhileATimerRuns() {
+        show(NoiseUiState(playing = true, settings = Settings(timer = SleepTimer.MIN_30), countdown = "29:41"))
+
+        rule.onNodeWithText("29:41", substring = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Pause").assertIsDisplayed()
+    }
+
+    @Test
+    fun theKeyToggles() {
+        show(NoiseUiState(playing = false, settings = Settings(), countdown = null))
+
+        rule.onNodeWithContentDescription("Play").performClick()
+
+        assertEquals(1, toggles.size)
+    }
+
+    @Test
+    fun settingsOpensTheThreeGroups() {
+        show(NoiseUiState(playing = false, settings = Settings(), countdown = null))
+        rule.onAllNodesWithText("Sound").assertCountEquals(0)
+
+        openSettings()
+
+        listOf("Sound", "Timer", "Appearance").forEach {
+            rule.onNodeWithText(it).assertIsDisplayed().assert(isHeading())
+        }
+        rule.onNodeWithText("White Noise 1.0.0").assertExists()
+        rule.onNodeWithText("Source code").assertExists()
+    }
+
+    @Test
+    fun choosingFanAsksForFan() {
+        show(NoiseUiState(playing = false, settings = Settings(), countdown = null))
+        openSettings()
+
+        rule.onNodeWithText("Brown").assertIsSelected()
+        rule.onNodeWithText("Fan").performClick()
+
+        assertEquals(listOf(Sound.FAN), sounds)
+    }
+
+    @Test
+    fun timerAndAppearanceChoicesAreForwarded() {
+        show(NoiseUiState(playing = false, settings = Settings(), countdown = null))
+        openSettings()
+
+        rule.onNodeWithText("Off").assertIsSelected()
+        rule.onNodeWithText("1 h").performClick()
+        rule.onNodeWithText("Dark").performClick()
+
+        assertEquals(listOf(SleepTimer.HOUR_1), timers)
+        assertEquals(listOf(Appearance.DARK), appearances)
+    }
+
+    private fun hasTextMatching(regex: Regex) = SemanticsMatcher("text matches $regex") { node ->
+        val texts = node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text } +
+            node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+        texts.any { regex.containsMatchIn(it) }
+    }
+}
