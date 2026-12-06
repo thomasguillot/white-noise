@@ -23,8 +23,21 @@ android {
         versionName = "1.0.0"
     }
 
+    val keystorePath = System.getenv("WN_KEYSTORE_FILE")
+    if (keystorePath != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("WN_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("WN_KEY_ALIAS")
+                keyPassword = System.getenv("WN_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
