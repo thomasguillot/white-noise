@@ -1,7 +1,7 @@
 {
   "name": "White Noise",
   "short_name": "Noise",
-  "description": "A one-button noise player for sleep. Brown, pink, white or fan noise, with a sleep timer that fades out.",
+  "description": "A one-button noise player for sleep. White, pink or brown noise, with a sleep timer that fades out.",
   "lang": "en",
   "start_url": "/",
   "scope": "/",

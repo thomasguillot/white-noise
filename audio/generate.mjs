@@ -15,8 +15,8 @@ const PCM_INPUT = (path) => ['-f', 'f32le', '-ar', String(SAMPLE_RATE), '-ac', '
 
 const SOUNDS = {
   white: { seed: 3003, source: whiteGen, chain: () => [] },
-  pink: { seed: 2002, source: pinkGen, chain: () => [biquad('lowpass', 6000, 0.707, 0, SAMPLE_RATE)] },
-  brown: { seed: 1001, source: brownGen, chain: () => [biquad('lowpass', 3000, 0.707, 0, SAMPLE_RATE)] },
+  pink: { seed: 2002, source: pinkGen, chain: () => [biquad('lowpass', 6000, 0.707, SAMPLE_RATE)] },
+  brown: { seed: 1001, source: brownGen, chain: () => [biquad('lowpass', 3000, 0.707, SAMPLE_RATE)] },
 };
 
 function renderChannel(sound, channel) {
