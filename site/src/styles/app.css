@@ -18,7 +18,10 @@
     0 2px 5px -1px rgb(var(--k-sh) / calc(0.16 * var(--k-sh-a)));
 }
 
+.deboss { filter: url(#deboss); }
+
 @media (forced-colors: active) {
+  .deboss { filter: none; }
   .seg > [role="radio"][aria-checked="true"] { forced-color-adjust: none; color: HighlightText; background: Highlight; box-shadow: none; }
   .seg > [role="radio"][aria-checked="true"]:focus-visible { outline: 2px solid HighlightText; outline-offset: -4px; }
 }
