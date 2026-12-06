@@ -12,3 +12,4 @@ android/local.properties
 *.aab
 *.keystore
 *.jks
+site/public/audio/
