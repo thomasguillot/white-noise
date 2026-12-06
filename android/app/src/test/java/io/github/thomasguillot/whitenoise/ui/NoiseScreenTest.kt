@@ -1,10 +1,15 @@
 package io.github.thomasguillot.whitenoise.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,11 +22,15 @@ import io.github.thomasguillot.whitenoise.settings.Settings
 import io.github.thomasguillot.whitenoise.settings.SleepTimer
 import io.github.thomasguillot.whitenoise.settings.Sound
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcTheme
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import kotlin.math.abs
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 class NoiseScreenTest {
@@ -69,6 +78,28 @@ class NoiseScreenTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun readoutLabelSitsOnTheValuesCentre() {
+        show(NoiseUiState(playing = true, settings = Settings(timer = SleepTimer.HOUR_2), countdown = "1:59:56"))
+
+        val label = rule.onNodeWithContentDescription("Sleep timer", useUnmergedTree = true).fetchSemanticsNode()
+        val value = rule.onNodeWithText("1:59:56", useUnmergedTree = true).fetchSemanticsNode()
+        val tolerance = with(rule.density) { 1.dp.toPx() }
+        val boxes = abs(label.boundsInRoot.center.y - value.boundsInRoot.center.y)
+        assertTrue("box centres $boxes px apart", boxes <= tolerance)
+        val glyphs = abs(capCentre(label) - capCentre(value))
+        assertTrue("cap centres $glyphs px apart", glyphs <= tolerance)
+    }
+
+    private fun capCentre(node: SemanticsNode): Float {
+        val results = mutableListOf<TextLayoutResult>()
+        assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!(results))
+        val layout = results.single()
+        val fontSize = with(rule.density) { layout.layoutInput.style.fontSize.toPx() }
+        return node.positionInRoot.y + layout.firstBaseline - GEIST_MONO_CAP_HEIGHT * fontSize / 2f
+    }
+
+    @Test
     fun theKeyToggles() {
         show(NoiseUiState(playing = false, settings = Settings(), countdown = null))
 
@@ -107,12 +138,34 @@ class NoiseScreenTest {
         show(NoiseUiState(playing = false, settings = Settings(), countdown = null))
         openSettings()
 
-        rule.onNodeWithText("Off").assertIsSelected()
-        rule.onNodeWithText("1 h").performClick()
+        rule.onNodeWithContentDescription("Longer timer").performClick()
         rule.onNodeWithText("Dark").performClick()
 
-        assertEquals(listOf(SleepTimer.HOUR_1), timers)
+        assertEquals(listOf(SleepTimer.MIN_30), timers)
         assertEquals(listOf(Appearance.DARK), appearances)
+    }
+
+    @Test
+    fun theTimerIsAStepper() {
+        show(NoiseUiState(playing = false, settings = Settings(timer = SleepTimer.HOUR_2), countdown = null))
+        openSettings()
+
+        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "2 h")).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Shorter timer").assertIsEnabled().performClick()
+        rule.onNodeWithContentDescription("Longer timer").assertIsEnabled().performClick()
+        rule.onAllNodesWithText("1 h").assertCountEquals(0)
+
+        assertEquals(listOf(SleepTimer.HOUR_1, SleepTimer.HOUR_4), timers)
+    }
+
+    @Test
+    fun theTimerStopsAtOff() {
+        show(NoiseUiState(playing = false, settings = Settings(), countdown = null))
+        openSettings()
+
+        rule.onNodeWithContentDescription("Shorter timer").assertIsNotEnabled().performClick()
+
+        assertEquals(emptyList<SleepTimer>(), timers)
     }
 
     @Test
@@ -129,3 +182,5 @@ class NoiseScreenTest {
         texts.any { regex.containsMatchIn(it) }
     }
 }
+
+private const val GEIST_MONO_CAP_HEIGHT = 0.71f

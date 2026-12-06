@@ -12,15 +12,23 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.github.thomasguillot.whitenoise.settings.Appearance
+import io.github.thomasguillot.whitenoise.settings.SleepTimer
+import io.github.thomasguillot.whitenoise.ui.label
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -95,6 +103,73 @@ class ComponentsTest {
             PlastcTheme(Appearance.LIGHT) { LcdReadout(text = "29:41", label = "Sleep timer") }
         }
         rule.onNodeWithText("29:41", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun stepperShowsTheChosenOption() {
+        stepper(SleepTimer.HOUR_8)
+
+        rule.onNodeWithText("Timer").assertIsDisplayed()
+        rule.onNode(stateDescription("8 h"))
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(5f, 0f..6f, 5)))
+    }
+
+    @Test
+    fun longerStepsUpOne() {
+        val chosen = stepper(SleepTimer.HOUR_8)
+
+        rule.onNodeWithContentDescription("Longer timer").assert(role(Role.Button)).assertIsEnabled().performClick()
+        rule.onNodeWithContentDescription("Shorter timer").performClick()
+
+        assertEquals(listOf(SleepTimer.HOUR_12, SleepTimer.HOUR_4), chosen)
+    }
+
+    @Test
+    fun longerIsDisabledButFocusableAtTheLongestTimer() {
+        val chosen = stepper(SleepTimer.HOUR_12)
+
+        rule.onNodeWithContentDescription("Longer timer").assertIsNotEnabled().assert(isFocusable()).performClick()
+        rule.onNodeWithContentDescription("Shorter timer").assertIsEnabled()
+
+        assertEquals(emptyList<SleepTimer>(), chosen)
+    }
+
+    @Test
+    fun shorterIsDisabledButFocusableAtOff() {
+        val chosen = stepper(SleepTimer.OFF)
+
+        rule.onNodeWithContentDescription("Shorter timer").assertIsNotEnabled().assert(isFocusable()).performClick()
+        rule.onNodeWithContentDescription("Longer timer").assertIsEnabled()
+
+        assertEquals(emptyList<SleepTimer>(), chosen)
+    }
+
+    @Test
+    fun stepperTakesAnAccessibilityAdjustment() {
+        val chosen = stepper(SleepTimer.HOUR_2)
+
+        rule.onNode(stateDescription("2 h")).performSemanticsAction(SemanticsActions.SetProgress) { it(4f) }
+
+        assertEquals(listOf(SleepTimer.HOUR_4), chosen)
+    }
+
+    private fun stepper(selected: SleepTimer): MutableList<SleepTimer> {
+        val chosen = mutableListOf<SleepTimer>()
+        rule.setContent {
+            PlastcTheme(Appearance.LIGHT) {
+                PlastcStepper(
+                    label = "Timer",
+                    options = SleepTimer.entries,
+                    selected = selected,
+                    optionLabel = { it.label() },
+                    onSelect = { chosen += it },
+                    decreaseDescription = "Shorter timer",
+                    increaseDescription = "Longer timer",
+                )
+            }
+        }
+        return chosen
     }
 
     @Test

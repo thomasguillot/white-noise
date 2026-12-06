@@ -3,6 +3,8 @@ package io.github.thomasguillot.whitenoise.ui
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -38,9 +40,17 @@ class SettingsSheetFontScaleTest {
     }
 
     @Test
-    fun timerLabelsFitWithoutOverlapAtFontScaleTwo() {
+    fun timerStepperFitsAtFontScaleTwo() {
         openSheet()
-        assertLabelsFit(listOf("Off", "30 min", "1 h", "2 h", "4 h", "8 h", "12 h"))
+        val text = rule.onNodeWithText("30 min", useUnmergedTree = true).fetchSemanticsNode()
+        val natural = ceil(layoutOf(text).multiParagraph.intrinsics.maxIntrinsicWidth).toInt()
+        assertTrue("\"30 min\" is cut to ${text.size.width}px of $natural", text.size.width >= natural)
+        val lcd = unclippedBounds(rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "30 min")).fetchSemanticsNode())
+        assertTrue("\"30 min\" ${unclippedBounds(text)} spills out of the LCD $lcd", lcd.contains(unclippedBounds(text)))
+        listOf("Shorter timer", "Longer timer").forEach {
+            val key = unclippedBounds(rule.onNodeWithContentDescription(it).fetchSemanticsNode())
+            assertFalse("$it $key overlaps the LCD $lcd", key.overlaps(lcd))
+        }
     }
 
     @Test

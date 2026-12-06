@@ -6,15 +6,19 @@ import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
@@ -55,6 +60,7 @@ import io.github.thomasguillot.whitenoise.ui.plastc.Face
 import io.github.thomasguillot.whitenoise.ui.plastc.LocalPlastc
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcColors
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcSegmented
+import io.github.thomasguillot.whitenoise.ui.plastc.PlastcStepper
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcType
 import io.github.thomasguillot.whitenoise.ui.plastc.Recipe
 import io.github.thomasguillot.whitenoise.ui.plastc.blend
@@ -103,8 +109,8 @@ private val PlastcColors.scrim: Color
     get() = if (isDark) Color.Black.copy(alpha = 0.5f) else shadow.copy(alpha = 0.28f)
 
 /**
- * The settings sheet: Plastc's `.sheet`, a housing-coloured body under `--k-float`, rising from the
- * bottom edge with a moulded groove for a handle.
+ * The settings sheet: Plastc's `.sheet`, a housing-colored body under `--k-float`, rising from the
+ * bottom edge with a molded groove for a handle. Grown to full height, it keeps clear of the status bar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,7 +138,7 @@ internal fun SettingsSheet(
         tonalElevation = 0.dp,
         scrimColor = colors.scrim,
         dragHandle = null,
-        contentWindowInsets = { WindowInsets(0) },
+        contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal) },
     ) {
         SheetBody(sheetState, close) {
             Text(
@@ -147,7 +153,15 @@ internal fun SettingsSheet(
                 PlastcSegmented("Sound", Sound.entries, settings.sound, { it.label }, onSound)
             }
             Group(hint = "The noise fades out over the last minute, then stops.") {
-                PlastcSegmented("Timer", Timers, settings.timer, { it.label() }, onTimer)
+                PlastcStepper(
+                    label = "Timer",
+                    options = Timers,
+                    selected = settings.timer,
+                    optionLabel = { it.label() },
+                    onSelect = onTimer,
+                    decreaseDescription = "Shorter timer",
+                    increaseDescription = "Longer timer",
+                )
             }
             Group(hint = null) {
                 PlastcSegmented("Appearance", Appearance.entries, settings.appearance, { it.label() }, onAppearance)
@@ -213,6 +227,7 @@ private fun Footer() {
     val context = LocalContext.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val pressed by interaction.collectIsPressedAsState()
     FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -228,7 +243,12 @@ private fun Footer() {
             Modifier
                 .heightIn(min = 48.dp)
                 .focusRing(RoundedCornerShape(4.dp), colors.ink, focused, offset = 2.dp)
-                .clickable(interactionSource = interaction, indication = null, onClickLabel = "Open in browser") {
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClickLabel = "Open in browser",
+                    role = Role.Button,
+                ) {
                     context.openSource()
                 },
             contentAlignment = Alignment.Center,
@@ -236,7 +256,7 @@ private fun Footer() {
             Text(
                 "Source code",
                 style = Hint.copy(fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline),
-                color = colors.ink,
+                color = if (pressed) colors.ink3 else colors.ink,
                 maxLines = 1,
                 softWrap = false,
             )
