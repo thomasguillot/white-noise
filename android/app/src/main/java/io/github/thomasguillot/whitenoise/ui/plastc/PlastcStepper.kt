@@ -1,6 +1,6 @@
 package io.github.thomasguillot.whitenoise.ui.plastc
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -20,19 +20,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -85,6 +91,9 @@ private val StepValue = TextStyle(
  * outline, `ink-off` glyph) and stops answering presses, but stays in the focus order so focus is not
  * lost when the last step disables the key under the finger or D-pad. The LCD is a range for
  * accessibility services, so TalkBack's swipe up and down steps through [options].
+ *
+ * A value chosen by tapping a key ticks in (Plastc's 180ms fade from a 2dp blur and a 4dp drop); one
+ * chosen from a keyboard, D-pad or accessibility service shows at once.
  */
 @Composable
 fun <T> PlastcStepper(
@@ -101,6 +110,18 @@ fun <T> PlastcStepper(
     val index = options.indexOf(selected)
     val last = options.lastIndex
     val text = optionLabel(selected)
+    val reduced = rememberReducedMotion()
+    val inputMode = LocalInputModeManager.current
+    var tapped by remember { mutableStateOf(false) }
+    val tick = remember(text) { Animatable(if (tapped) 0f else 1f) }
+    LaunchedEffect(tick) {
+        tapped = false
+        tick.animateTo(1f, tween(PlastcMotion.TICK_IN_MILLIS, easing = PlastcMotion.EaseOut))
+    }
+    val step = { to: Int ->
+        tapped = inputMode.inputMode == InputMode.Touch
+        onSelect(options[to])
+    }
     Column(modifier) {
         Text(
             label,
@@ -118,7 +139,7 @@ fun <T> PlastcStepper(
             horizontalArrangement = Arrangement.spacedBy(Gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StepKey(ImageVector.vectorResource(R.drawable.ic_remove), decreaseDescription, enabled = index > 0) { onSelect(options[index - 1]) }
+            StepKey(ImageVector.vectorResource(R.drawable.ic_remove), decreaseDescription, enabled = index > 0) { step(index - 1) }
             Box(
                 Modifier
                     .weight(1f)
@@ -141,9 +162,16 @@ fun <T> PlastcStepper(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(tightSpaces(text), style = StepValue, color = colors.lcdInk, maxLines = 1, softWrap = false)
+                Text(
+                    tightSpaces(text),
+                    style = StepValue,
+                    color = colors.lcdInk,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.tick(reduced, rise = PlastcMotion.TickRise, bleed = PlastcMotion.TickRise, alpha = { tick.value }),
+                )
             }
-            StepKey(ImageVector.vectorResource(R.drawable.ic_add), increaseDescription, enabled = index < last) { onSelect(options[index + 1]) }
+            StepKey(ImageVector.vectorResource(R.drawable.ic_add), increaseDescription, enabled = index < last) { step(index + 1) }
         }
     }
 }
@@ -179,11 +207,7 @@ private fun StepKey(glyph: ImageVector, description: String, enabled: Boolean, o
         animationSpec = tween(PlastcMotion.PRESS_UP_MILLIS, easing = PlastcMotion.EaseOut),
         label = "body",
     )
-    val ink by animateColorAsState(
-        targetValue = if (enabled) colors.ink else colors.inkOff,
-        animationSpec = tween(PlastcMotion.PRESS_UP_MILLIS, easing = PlastcMotion.EaseOut),
-        label = "ink",
-    )
+    val ink = lerp(colors.inkOff, colors.ink, body)
     val faces = remember { listOf(Face(Recipe.Raised), Face(Recipe.Pressed)) }
 
     Box(

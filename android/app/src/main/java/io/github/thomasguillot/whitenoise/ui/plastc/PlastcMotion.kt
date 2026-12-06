@@ -2,6 +2,7 @@ package io.github.thomasguillot.whitenoise.ui.plastc
 
 import android.content.ContentResolver
 import android.database.ContentObserver
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -9,6 +10,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
@@ -19,15 +21,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 
 object PlastcMotion {
     val EaseOut: Easing = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
@@ -36,6 +42,10 @@ object PlastcMotion {
     const val LATCH_MILLIS = 160
     const val PRESS_SCALE = 0.985f
     val PressDrop: Dp = 1.dp
+    const val TICK_IN_MILLIS = 180
+    const val TICK_OUT_MILLIS = 120
+    val TickBlur: Dp = 2.dp
+    val TickRise: Dp = 4.dp
 }
 
 /**
@@ -94,3 +104,56 @@ internal fun Modifier.focusRing(shape: Shape, color: Color, focused: Boolean, of
             if (focused) translate(-grow, -grow) { drawOutline(outline, color, style = Stroke(width)) }
         }
     }
+
+/** One frame of Plastc's tick-in: the layer's opacity, its CSS `blur()` and how far below its rest it sits. */
+internal data class TickFrame(val alpha: Float, val blur: Dp, val drop: Dp)
+
+/**
+ * [alpha] is the layer's opacity; [settle] runs 0 to 1 as it arrives, taking the 2dp blur and the [rise]
+ * drop away with it. Reduced motion keeps the fade alone.
+ */
+internal fun tickFrame(alpha: Float, settle: Float, reduced: Boolean, rise: Dp = 0.dp): TickFrame {
+    val away = 1f - settle.coerceIn(0f, 1f)
+    return if (reduced) {
+        TickFrame(alpha.coerceIn(0f, 1f), 0.dp, 0.dp)
+    } else {
+        TickFrame(alpha.coerceIn(0f, 1f), PlastcMotion.TickBlur * away, rise * away)
+    }
+}
+
+/**
+ * [tickFrame] on a layer, read at draw time. The blur needs API 31; below it the layer only fades and drops.
+ * A fading or blurred layer draws into a buffer its own size, so [bleed] widens the layer that far past the
+ * content on every side, without moving the layout, to keep outer shadows, lips and the blur's halo.
+ */
+internal fun Modifier.tick(
+    reduced: Boolean,
+    rise: Dp = 0.dp,
+    bleed: Dp = 0.dp,
+    alpha: () -> Float,
+    settle: () -> Float = alpha,
+): Modifier = outset(bleed)
+    .graphicsLayer {
+        val frame = tickFrame(alpha(), settle(), reduced, rise)
+        this.alpha = frame.alpha
+        translationY = frame.drop.toPx()
+        // A filter blur's sigma is its length; a box-shadow blur's is half of it, which is what cssBlurToRadius takes.
+        val radius = cssBlurToRadius(frame.blur.value * 2f, density).toPx()
+        renderEffect = if (Build.VERSION.SDK_INT >= 31 && frame.alpha > 0f && radius > 0f) {
+            BlurEffect(radius, radius, TileMode.Decal)
+        } else {
+            null
+        }
+    }
+    .padding(bleed)
+
+/** Grows what follows by [x] on every side while reporting the original size, so the layout does not move. */
+private fun Modifier.outset(x: Dp): Modifier = if (x == 0.dp) {
+    this
+} else {
+    layout { measurable, constraints ->
+        val edge = x.roundToPx()
+        val placeable = measurable.measure(constraints.offset(edge * 2, edge * 2))
+        layout(placeable.width - edge * 2, placeable.height - edge * 2) { placeable.place(-edge, -edge) }
+    }
+}

@@ -1,5 +1,8 @@
 package io.github.thomasguillot.whitenoise.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -25,6 +28,7 @@ import io.github.thomasguillot.whitenoise.settings.Settings
 import io.github.thomasguillot.whitenoise.settings.SleepTimer
 import io.github.thomasguillot.whitenoise.settings.Sound
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcColors
+import io.github.thomasguillot.whitenoise.ui.plastc.PlastcMotion
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcTheme
 import io.github.thomasguillot.whitenoise.ui.plastc.ink
 import kotlin.math.abs
@@ -81,6 +85,37 @@ class NoiseScreenTest {
 
         rule.onNodeWithText("29:41", substring = true).assertIsDisplayed()
         rule.onNodeWithContentDescription("Pause").assertIsDisplayed()
+    }
+
+    @Test
+    fun theTimerLcdTicksInAndStopsAnnouncingAsItFades() {
+        var state by mutableStateOf(NoiseUiState(playing = false, settings = Settings(timer = SleepTimer.MIN_30), countdown = null))
+        rule.setContent {
+            PlastcTheme(Appearance.LIGHT) {
+                NoiseScreen(state = state, onToggle = {}, onSound = {}, onTimer = {}, onAppearance = {})
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag(TIMER_LCD_TAG).assertDoesNotExist()
+
+        rule.mainClock.autoAdvance = false
+        state = state.copy(playing = true, countdown = "30:00")
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeByFrame()
+        rule.onNodeWithTag(TIMER_LCD_TAG).assertExists()
+        rule.mainClock.advanceTimeBy(PlastcMotion.TICK_IN_MILLIS.toLong() + 32)
+        rule.onNodeWithText("30:00").assertIsDisplayed()
+
+        state = state.copy(playing = false, countdown = null)
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeByFrame()
+        rule.mainClock.advanceTimeBy(PlastcMotion.TICK_OUT_MILLIS.toLong() / 2)
+        rule.onNodeWithTag(TIMER_LCD_TAG).assertExists()
+        rule.onAllNodesWithText("30:00").assertCountEquals(0)
+        rule.mainClock.advanceTimeBy(300)
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeByFrame()
+        rule.onNodeWithTag(TIMER_LCD_TAG).assertDoesNotExist()
     }
 
     @Test

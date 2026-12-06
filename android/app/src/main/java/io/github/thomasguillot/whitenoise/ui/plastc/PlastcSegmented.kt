@@ -1,6 +1,5 @@
 package io.github.thomasguillot.whitenoise.ui.plastc
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -28,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -134,11 +134,13 @@ private fun Segment(text: String, chosen: Boolean, onClick: () -> Unit, modifier
         animationSpec = tween(PlastcMotion.LATCH_MILLIS, easing = PlastcMotion.EaseOut),
         label = "chosen",
     )
-    val ink by animateColorAsState(
-        targetValue = if (chosen) colors.ink else colors.ink2,
+    val inked by animateFloatAsState(
+        targetValue = if (chosen) 1f else 0f,
         animationSpec = tween(120, easing = CssEase),
         label = "ink",
     )
+    // Blending the endpoints rather than animating the colour lets a theme switch land in one frame.
+    val ink = lerp(colors.ink2, colors.ink, inked)
     Box(
         modifier
             .fillMaxHeight()
