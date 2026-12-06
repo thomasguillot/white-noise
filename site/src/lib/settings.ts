@@ -1,5 +1,5 @@
 export type Sound = 'brown' | 'pink' | 'white' | 'fan';
-export type TimerMinutes = null | 15 | 30 | 60 | 120;
+export type TimerMinutes = null | 30 | 60 | 120 | 240 | 480 | 720;
 
 export const SOUND_KEY = 'wn:sound';
 export const TIMER_KEY = 'wn:timer';
@@ -13,11 +13,19 @@ export const SOUNDS: readonly { key: Sound; label: string }[] = [
 
 export const TIMERS: readonly { minutes: TimerMinutes; label: string }[] = [
   { minutes: null, label: 'Off' },
-  { minutes: 15, label: '15 min' },
   { minutes: 30, label: '30 min' },
   { minutes: 60, label: '1 h' },
   { minutes: 120, label: '2 h' },
+  { minutes: 240, label: '4 h' },
+  { minutes: 480, label: '8 h' },
+  { minutes: 720, label: '12 h' },
 ];
+
+export function stepTimer(current: TimerMinutes, direction: -1 | 1): TimerMinutes {
+  const index = TIMERS.findIndex((t) => t.minutes === current);
+  const next = Math.min(TIMERS.length - 1, Math.max(0, index + direction));
+  return TIMERS[next].minutes;
+}
 
 export interface Settings {
   sound: Sound;

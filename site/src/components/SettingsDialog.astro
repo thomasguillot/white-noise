@@ -11,8 +11,8 @@ const groups = [
   {
     name: 'timer',
     label: 'Timer',
-    hint: 'The noise fades out over the last minute, then stops.',
-    options: TIMERS.map(({ minutes, label }) => ({ value: minutes === null ? 'off' : String(minutes), label })),
+    hint: '',
+    options: [],
   },
   {
     name: 'appearance',
@@ -34,7 +34,33 @@ const groups = [
     </button>
   </div>
   <div class="grid gap-6 mt-5">
-    {groups.map(({ name, label, hint, options }) => (
+    {groups.map(({ name, label, hint, options }) => name === 'timer' ? (
+      <div>
+        <p class="label" id="timer-label">Timer</p>
+        <div class="flex items-center gap-3" data-timer-stepper>
+          <button type="button" class="btn btn-icon" aria-label="Shorter timer" aria-controls="timer-value" data-timer-step="-1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>
+          </button>
+          <div
+            id="timer-value"
+            class="lcd flex-1 h-10 flex items-center justify-center text-[17px] font-semibold leading-none whitespace-nowrap select-none"
+            role="spinbutton"
+            tabindex="0"
+            aria-labelledby="timer-label"
+            aria-describedby="timer-hint"
+            aria-valuemin="0"
+            aria-valuemax={TIMERS.length - 1}
+            aria-valuenow="0"
+            aria-valuetext={TIMERS[0].label}
+            data-timer-value
+          >{TIMERS[0].label}</div>
+          <button type="button" class="btn btn-icon" aria-label="Longer timer" aria-controls="timer-value" data-timer-step="1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>
+          </button>
+        </div>
+        <p class="hint" id="timer-hint">The noise fades out over the last minute, then stops.</p>
+      </div>
+    ) : (
       <div>
         <p class="label" id={`${name}-label`}>{label}</p>
         <div

@@ -30,6 +30,13 @@ describe('timer policy', () => {
   });
 });
 
+describe('long timers', () => {
+  it('computes the end for 12 h and formats it', () => {
+    expect(endAt(1_000, 720)).toBe(43_201_000);
+    expect(formatCountdown(43_200_000)).toBe('12:00:00');
+  });
+});
+
 describe('formatCountdown', () => {
   it('formats m:ss under an hour', () => {
     expect(formatCountdown(1_781_000)).toBe('29:41');

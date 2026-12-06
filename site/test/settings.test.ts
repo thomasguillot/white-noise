@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SOUNDS, TIMERS, loadSettings, saveSettings } from '../src/lib/settings';
+import { SOUNDS, TIMERS, loadSettings, saveSettings, stepTimer } from '../src/lib/settings';
 
 const memory = (seed: Record<string, string> = {}) => {
   const data = { ...seed };
@@ -25,8 +25,19 @@ describe('options', () => {
   it('lists sounds and timers in order with labels', () => {
     expect(SOUNDS.map((s) => s.key)).toEqual(['brown', 'pink', 'white', 'fan']);
     expect(SOUNDS.map((s) => s.label)).toEqual(['Brown', 'Pink', 'White', 'Fan']);
-    expect(TIMERS.map((t) => t.minutes)).toEqual([null, 15, 30, 60, 120]);
-    expect(TIMERS.map((t) => t.label)).toEqual(['Off', '15 min', '30 min', '1 h', '2 h']);
+    expect(TIMERS.map((t) => t.minutes)).toEqual([null, 30, 60, 120, 240, 480, 720]);
+    expect(TIMERS.map((t) => t.label)).toEqual(['Off', '30 min', '1 h', '2 h', '4 h', '8 h', '12 h']);
+  });
+});
+
+describe('stepTimer', () => {
+  it('steps through the options and clamps at the ends', () => {
+    expect(stepTimer(null, 1)).toBe(30);
+    expect(stepTimer(720, 1)).toBe(720);
+    expect(stepTimer(null, -1)).toBeNull();
+    expect(stepTimer(60, -1)).toBe(30);
+    expect(stepTimer(30, -1)).toBeNull();
+    expect(stepTimer(480, 1)).toBe(720);
   });
 });
 
@@ -45,6 +56,9 @@ describe('loadSettings', () => {
     const s = memory({ 'wn:sound': 'pink', 'wn:timer': '30' });
     saveSettings(s, { timer: null });
     expect(loadSettings(s)).toEqual({ sound: 'pink', timer: null });
+  });
+  it('maps a retired option to Off', () => {
+    expect(loadSettings(memory({ 'wn:timer': '15' })).timer).toBeNull();
   });
   it('tolerates garbage', () => {
     expect(loadSettings(memory({ 'wn:timer': '45', 'wn:sound': 'rain' }))).toEqual({

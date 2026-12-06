@@ -1,5 +1,5 @@
 import { createEngine } from '../lib/engine';
-import { loadSettings, saveSettings, SOUNDS, type Sound, type TimerMinutes } from '../lib/settings';
+import { loadSettings, saveSettings, SOUNDS, TIMERS, stepTimer, type Sound, type TimerMinutes } from '../lib/settings';
 import { LOADING_DELAY_MS, statusText } from '../lib/status';
 import { readAppearance, setAppearance, type Appearance } from '../lib/theme';
 import { formatCountdown } from '../lib/timer';
@@ -214,11 +214,45 @@ radioGroup('sound', settings.sound, (value) => {
   }
 });
 
-radioGroup('timer', settings.timer === null ? 'off' : String(settings.timer), (value) => {
-  settings.timer = (value === 'off' ? null : Number(value)) as TimerMinutes;
-  saveSettings(storage, { timer: settings.timer });
-  engine.setTimer(settings.timer);
+const timerValue = dialog.querySelector<HTMLElement>('[data-timer-value]')!;
+const timerSteps = [...dialog.querySelectorAll<HTMLButtonElement>('[data-timer-step]')];
+
+function renderTimer() {
+  const index = TIMERS.findIndex((t) => t.minutes === settings.timer);
+  const label = TIMERS[index].label;
+  timerValue.textContent = label;
+  timerValue.setAttribute('aria-valuenow', String(index));
+  timerValue.setAttribute('aria-valuetext', label);
+  for (const button of timerSteps) {
+    button.disabled = button.dataset.timerStep === '1' ? index === TIMERS.length - 1 : index === 0;
+  }
+}
+
+function setTimer(next: TimerMinutes) {
+  if (next === settings.timer) return;
+  settings.timer = next;
+  saveSettings(storage, { timer: next });
+  engine.setTimer(next);
+  renderTimer();
+}
+
+for (const button of timerSteps) {
+  button.addEventListener('click', () => setTimer(stepTimer(settings.timer, button.dataset.timerStep === '1' ? 1 : -1)));
+}
+
+timerValue.addEventListener('keydown', (event) => {
+  const target =
+    event.key === 'ArrowUp' || event.key === 'ArrowRight' ? stepTimer(settings.timer, 1)
+    : event.key === 'ArrowDown' || event.key === 'ArrowLeft' ? stepTimer(settings.timer, -1)
+    : event.key === 'Home' ? TIMERS[0].minutes
+    : event.key === 'End' ? TIMERS[TIMERS.length - 1].minutes
+    : undefined;
+  if (target === undefined) return;
+  event.preventDefault();
+  setTimer(target);
 });
+
+renderTimer();
 
 radioGroup('appearance', readAppearance(storage), (value) => {
   setAppearance(storage, value as Appearance, window);
