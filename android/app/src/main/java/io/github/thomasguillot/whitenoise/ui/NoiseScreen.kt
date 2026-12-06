@@ -20,12 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -33,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import io.github.thomasguillot.whitenoise.R
 import io.github.thomasguillot.whitenoise.settings.Appearance
 import io.github.thomasguillot.whitenoise.settings.Settings
 import io.github.thomasguillot.whitenoise.settings.SleepTimer
@@ -84,7 +81,7 @@ fun NoiseScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text("White Noise", style = AppTitle, color = colors.ink, modifier = Modifier.semantics { heading() })
-            QuietIconButton(icon = Sliders, contentDescription = "Settings", onClick = { settingsOpen = true })
+            QuietIconButton(icon = ImageVector.vectorResource(R.drawable.ic_tune), contentDescription = "Settings", onClick = { settingsOpen = true })
         }
         Column(
             Modifier
@@ -118,26 +115,3 @@ fun NoiseScreen(
 }
 
 private val LcdRow = 48.dp
-
-internal val Sliders: ImageVector = ImageVector.Builder("Sliders", 24.dp, 24.dp, 24f, 24f).path(
-    fill = null,
-    stroke = SolidColor(Color.Black),
-    strokeLineWidth = 1.8f,
-    strokeLineCap = StrokeCap.Round,
-    strokeLineJoin = StrokeJoin.Round,
-) {
-    moveTo(4f, 7f)
-    lineTo(13f, 7f)
-    moveTo(17f, 7f)
-    lineTo(20f, 7f)
-    moveTo(4f, 17f)
-    lineTo(7f, 17f)
-    moveTo(11f, 17f)
-    lineTo(20f, 17f)
-    moveTo(17f, 7f)
-    arcTo(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = true, 13f, 7f)
-    arcTo(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = true, 17f, 7f)
-    moveTo(11f, 17f)
-    arcTo(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = true, 7f, 17f)
-    arcTo(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = true, 11f, 17f)
-}.build()

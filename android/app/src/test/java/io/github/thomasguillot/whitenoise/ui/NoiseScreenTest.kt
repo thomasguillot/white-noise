@@ -3,7 +3,6 @@ package io.github.thomasguillot.whitenoise.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -11,25 +10,30 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import io.github.thomasguillot.whitenoise.settings.Appearance
 import io.github.thomasguillot.whitenoise.settings.Settings
 import io.github.thomasguillot.whitenoise.settings.SleepTimer
 import io.github.thomasguillot.whitenoise.settings.Sound
+import io.github.thomasguillot.whitenoise.ui.plastc.PlastcColors
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcTheme
-import androidx.compose.ui.unit.dp
+import io.github.thomasguillot.whitenoise.ui.plastc.ink
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import kotlin.math.abs
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -97,6 +101,20 @@ class NoiseScreenTest {
         val layout = results.single()
         val fontSize = with(rule.density) { layout.layoutInput.style.fontSize.toPx() }
         return node.positionInRoot.y + layout.firstBaseline - GEIST_MONO_CAP_HEIGHT * fontSize / 2f
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "xxhdpi")
+    fun settingsShowsTheMaterialTuneIcon() {
+        show(NoiseUiState(playing = false, settings = Settings(), countdown = null))
+        val dp = with(rule.density) { 1.dp.toPx() }
+
+        val button = rule.onNodeWithContentDescription("Settings").captureToImage()
+        val tune = button.ink(PlastcColors.Light.ink2, paper = PlastcColors.Light.housing).box
+
+        assertTrue("tune is ${tune.width / dp}dp wide", abs(tune.width / dp - 18f) <= 1f)
+        assertTrue("tune is ${tune.height / dp}dp tall", abs(tune.height / dp - 18f) <= 1f)
     }
 
     @Test
