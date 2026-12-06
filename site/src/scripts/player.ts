@@ -4,6 +4,7 @@ import { EASE_OUT, fromPointer, textChange, TICK_IN_MS, TICK_OUT_MS, tickInFrame
 import { LOADING_DELAY_MS, statusText } from '../lib/status';
 import { readAppearance, setAppearance, type Appearance } from '../lib/theme';
 import { formatCountdown } from '../lib/timer';
+import { createScreenLock } from '../lib/wakelock';
 
 const storage = (() => {
   try {
@@ -40,7 +41,7 @@ let pending = false;
 let loading = false;
 let loadingTimer: ReturnType<typeof setTimeout> | undefined;
 let attempt = 0;
-let lock: WakeLockSentinel | null = null;
+const screenLock = createScreenLock('wakeLock' in navigator ? navigator.wakeLock : undefined, () => engine.state.playing);
 let lockMessage = '';
 let tick: ReturnType<typeof setInterval> | undefined;
 
@@ -48,32 +49,21 @@ function soundLabel(sound: Sound): string {
   return SOUNDS.find((s) => s.key === sound)?.label ?? 'White Noise';
 }
 
+const LOCK_MESSAGES = {
+  held: 'Screen will stay on',
+  unsupported: 'This browser can’t keep the screen on',
+  failed: 'Couldn’t keep the screen on',
+} as const;
+
 async function keepAwake() {
-  if (!('wakeLock' in navigator)) {
-    lockMessage = 'This browser can’t keep the screen on';
-    render();
-    return;
-  }
-  try {
-    const sentinel = await navigator.wakeLock.request('screen');
-    if (!engine.state.playing) {
-      void sentinel.release();
-      return;
-    }
-    lock = sentinel;
-    lock.addEventListener('release', () => {
-      if (lock === sentinel) lock = null;
-    });
-    lockMessage = 'Screen will stay on';
-  } catch {
-    lockMessage = 'Couldn’t keep the screen on';
-  }
+  const result = await screenLock.acquire();
+  if (result === 'stale') return;
+  lockMessage = LOCK_MESSAGES[result];
   render();
 }
 
 function letSleep() {
-  void lock?.release();
-  lock = null;
+  screenLock.release();
   lockMessage = '';
 }
 
@@ -192,7 +182,7 @@ if ('mediaSession' in navigator) {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && engine.state.playing && !lock) void keepAwake();
+  if (document.visibilityState === 'visible' && engine.state.playing && !screenLock.held) void keepAwake();
 });
 
 type Handler = (value: string) => void;
