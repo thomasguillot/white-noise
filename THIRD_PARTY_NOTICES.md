@@ -38,4 +38,4 @@ The component library used on the website and ported into the Android app, by th
 
 ## AndroidX, Media3 and Kotlin
 
-The Android app uses AndroidX (including Jetpack Compose and Media3) the Kotlin standard library and kotlinx.coroutines, all licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+The Android app uses AndroidX (including Jetpack Compose and Media3), the Kotlin standard library and kotlinx.coroutines, all licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
