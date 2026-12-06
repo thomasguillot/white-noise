@@ -30,7 +30,7 @@ test('loop seam is continuous', () => {
 
 test('lowpass attenuates', () => {
   const sr = 48000;
-  const f = biquad('lowpass', 3000, 0.707, 0, sr);
+  const f = biquad('lowpass', 3000, 0.707, sr);
   const rms = (xs) => Math.sqrt(xs.reduce((s, x) => s + x * x, 0) / xs.length);
   const input = Array.from({ length: 10000 }, (_, i) => Math.sin((2 * Math.PI * 12000 * i) / sr));
   const output = input.map(f);

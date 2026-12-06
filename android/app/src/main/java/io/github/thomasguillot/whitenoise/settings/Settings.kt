@@ -1,13 +1,12 @@
 package io.github.thomasguillot.whitenoise.settings
 
 enum class Sound(val key: String, val label: String) {
-    BROWN("brown", "Brown"),
-    PINK("pink", "Pink"),
     WHITE("white", "White"),
-    FAN("fan", "Fan");
+    PINK("pink", "Pink"),
+    BROWN("brown", "Brown");
 
     companion object {
-        fun fromKey(key: String?): Sound = entries.firstOrNull { it.key == key } ?: BROWN
+        fun fromKey(key: String?): Sound = entries.firstOrNull { it.key == key } ?: WHITE
     }
 }
 
@@ -39,7 +38,7 @@ enum class Appearance {
 }
 
 data class Settings(
-    val sound: Sound = Sound.BROWN,
+    val sound: Sound = Sound.WHITE,
     val timer: SleepTimer = SleepTimer.OFF,
     val appearance: Appearance = Appearance.SYSTEM,
 )

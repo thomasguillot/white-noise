@@ -1,6 +1,6 @@
 # Audio loops
 
-Four pre-rendered noise loops, shared by the Android app and the web player: `loops/brown.m4a`, `loops/pink.m4a`, `loops/white.m4a`, `loops/fan.m4a`.
+Three pre-rendered noise loops, shared by the Android app and the web player: `loops/white.m4a`, `loops/pink.m4a`, `loops/brown.m4a`.
 
 Each file is AAC-LC, 48 kHz, stereo, 128 kbps, exactly 30 s (1 440 000 samples per channel after decode), at -20 LUFS integrated with a true peak below -1 dBTP. The loop point is seamless: the last 0.5 s is crossfaded (equal power) into the start before encoding.
 
@@ -34,4 +34,4 @@ Tested with ffmpeg and Core Audio (both report exactly 1 440 000 samples). Andro
 
 ## Loudness
 
-All four loops are set to -20 LUFS. The gain is measured on the float render, then corrected once against the encoded file, because AAC low-passes the white noise and lowers its loudness slightly. If any loop would exceed -1 dBTP at the target, the target drops for all four together.
+All three loops are set to -20 LUFS. The gain is measured on the float render, then corrected once against the encoded file, because AAC low-passes the white noise and lowers its loudness slightly. If any loop would exceed -1 dBTP at the target, the target drops for all three together.

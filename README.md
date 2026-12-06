@@ -2,7 +2,7 @@
 
 A one-button sleep-noise player. Press the button, and a steady sound plays until you stop it or the sleep timer ends.
 
-- Sounds: Brown, Pink, White and Fan. Each one loops without a gap.
+- Sounds: White, Pink and Brown. Each one loops without a gap.
 - Sleep timer: Off, 30 min, 1 h, 2 h, 4 h, 8 h or 12 h. The sound fades out at the end; the fade scales with the timer, up to 30 seconds.
 - Appearance: System, Light or Dark.
 - Playback continues with the screen off.
@@ -20,7 +20,7 @@ No accounts, no ads and no tracking. The Android app has no network permission. 
 
 ### Audio loops (`audio/`)
 
-The four loops are shared by the app and the web player. They are committed, so you only need this to regenerate them (Node 22 and `ffmpeg` on PATH).
+The three loops are shared by the app and the web player. They are committed, so you only need this to regenerate them (Node 22 and `ffmpeg` on PATH).
 
 ```
 node audio/generate.mjs

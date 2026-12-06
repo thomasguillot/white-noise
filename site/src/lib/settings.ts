@@ -1,14 +1,13 @@
-export type Sound = 'brown' | 'pink' | 'white' | 'fan';
+export type Sound = 'white' | 'pink' | 'brown';
 export type TimerMinutes = null | 30 | 60 | 120 | 240 | 480 | 720;
 
 export const SOUND_KEY = 'wn:sound';
 export const TIMER_KEY = 'wn:timer';
 
 export const SOUNDS: readonly { key: Sound; label: string }[] = [
-  { key: 'brown', label: 'Brown' },
-  { key: 'pink', label: 'Pink' },
   { key: 'white', label: 'White' },
-  { key: 'fan', label: 'Fan' },
+  { key: 'pink', label: 'Pink' },
+  { key: 'brown', label: 'Brown' },
 ];
 
 export const TIMERS: readonly { minutes: TimerMinutes; label: string }[] = [
@@ -44,7 +43,7 @@ export function loadSettings(storage: Storage | null): Settings {
   const sound = read(storage, SOUND_KEY);
   const timer = read(storage, TIMER_KEY);
   return {
-    sound: SOUNDS.find((s) => s.key === sound)?.key ?? 'brown',
+    sound: SOUNDS.find((s) => s.key === sound)?.key ?? 'white',
     timer: TIMERS.find((t) => t.minutes !== null && String(t.minutes) === timer)?.minutes ?? null,
   };
 }

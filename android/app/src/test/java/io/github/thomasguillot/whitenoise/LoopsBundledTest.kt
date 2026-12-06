@@ -11,7 +11,7 @@ class LoopsBundledTest {
     @Test
     fun everyLoopIsABundledRawResource() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        for (name in listOf("brown", "pink", "white", "fan")) {
+        for (name in listOf("white", "pink", "brown")) {
             val id = context.resources.getIdentifier(name, "raw", context.packageName)
             assertNotEquals("raw/$name is missing", 0, id)
         }

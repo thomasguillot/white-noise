@@ -37,21 +37,14 @@ export function pinkGen(rand) {
   };
 }
 
-export function biquad(type, freq, q, gainDb, sampleRate) {
+export function biquad(type, freq, q, sampleRate) {
   const w0 = (2 * Math.PI * freq) / sampleRate;
   const cos = Math.cos(w0);
   const alpha = Math.sin(w0) / (2 * q);
-  const A = Math.pow(10, gainDb / 40);
   let b0, b1, b2, a0, a1, a2;
   if (type === 'lowpass') {
     b0 = (1 - cos) / 2; b1 = 1 - cos; b2 = b0;
     a0 = 1 + alpha; a1 = -2 * cos; a2 = 1 - alpha;
-  } else if (type === 'highpass') {
-    b0 = (1 + cos) / 2; b1 = -(1 + cos); b2 = b0;
-    a0 = 1 + alpha; a1 = -2 * cos; a2 = 1 - alpha;
-  } else if (type === 'peaking') {
-    b0 = 1 + alpha * A; b1 = -2 * cos; b2 = 1 - alpha * A;
-    a0 = 1 + alpha / A; a1 = -2 * cos; a2 = 1 - alpha / A;
   } else {
     throw new Error(`Unknown biquad type: ${type}`);
   }

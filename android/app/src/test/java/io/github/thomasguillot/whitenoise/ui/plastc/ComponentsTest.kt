@@ -198,7 +198,7 @@ class ComponentsTest {
     fun segmentedItemsAreAtLeastATouchTargetTall() {
         rule.setContent {
             PlastcTheme(Appearance.LIGHT) {
-                PlastcSegmented("Sound", listOf("Brown", "Pink"), "Brown", { it }, {})
+                PlastcSegmented("Sound", listOf("White", "Pink"), "White", { it }, {})
             }
         }
         val bounds = rule.onNodeWithText("Pink").fetchSemanticsNode().boundsInRoot

@@ -47,7 +47,7 @@ android {
 
 }
 
-val loopNames = listOf("brown", "pink", "white", "fan")
+val loopNames = listOf("white", "pink", "brown")
 
 abstract class CopyLoops : DefaultTask() {
     @get:InputFiles

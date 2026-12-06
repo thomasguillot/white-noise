@@ -9,10 +9,9 @@ const SHELL = [
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',
   '/icons/apple-touch-icon.png',
-  '/audio/brown.m4a',
-  '/audio/pink.m4a',
   '/audio/white.m4a',
-  '/audio/fan.m4a',
+  '/audio/pink.m4a',
+  '/audio/brown.m4a',
 ];
 
 self.addEventListener('install', (event) => {

@@ -160,14 +160,14 @@ class NoiseScreenTest {
     }
 
     @Test
-    fun choosingFanAsksForFan() {
+    fun choosingBrownAsksForBrown() {
         show(NoiseUiState(playing = false, settings = Settings(), countdown = null))
         openSettings()
 
-        rule.onNodeWithText("Brown").assertIsSelected()
-        rule.onNodeWithText("Fan").performClick()
+        rule.onNodeWithText("White").assertIsSelected()
+        rule.onNodeWithText("Brown").performClick()
 
-        assertEquals(listOf(Sound.FAN), sounds)
+        assertEquals(listOf(Sound.BROWN), sounds)
     }
 
     @Test

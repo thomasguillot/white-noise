@@ -53,10 +53,10 @@ class SettingsRepositoryTest {
 
     @Test
     fun savedValuesReadBack() = runBlocking {
-        repository.setSound(Sound.FAN)
+        repository.setSound(Sound.BROWN)
         repository.setTimer(SleepTimer.MIN_30)
         repository.setAppearance(Appearance.DARK)
-        assertEquals(Settings(Sound.FAN, SleepTimer.MIN_30, Appearance.DARK), repository.settings.first())
+        assertEquals(Settings(Sound.BROWN, SleepTimer.MIN_30, Appearance.DARK), repository.settings.first())
     }
 
     @Test
@@ -71,7 +71,9 @@ class SettingsRepositoryTest {
 
     @Test
     fun enumLookupsHandleNull() {
-        assertEquals(Sound.BROWN, Sound.fromKey(null))
+        assertEquals(Sound.WHITE, Sound.fromKey(null))
+        assertEquals(Sound.WHITE, Sound.fromKey("fan"))
+        assertEquals(listOf(Sound.WHITE, Sound.PINK, Sound.BROWN), Sound.entries)
         assertEquals(SleepTimer.OFF, SleepTimer.fromKey(null))
         assertEquals(Appearance.SYSTEM, Appearance.fromName(null))
     }
