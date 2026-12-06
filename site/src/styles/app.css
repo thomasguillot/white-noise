@@ -44,14 +44,15 @@
   translate: 0 4px;
   filter: blur(2px);
   visibility: hidden;
-  transition: opacity 120ms var(--ease-out), translate 120ms var(--ease-out), filter 120ms var(--ease-out), visibility 0s 120ms;
+  transition: opacity var(--dur-overlay-out) var(--ease-out), translate var(--dur-overlay-out) var(--ease-out), filter var(--dur-overlay-out) var(--ease-out), visibility 0s var(--dur-overlay-out);
 }
+.timer-lcd[data-unset] { display: none; }
 .timer-lcd[data-on] {
   opacity: 1;
   translate: none;
   filter: none;
   visibility: visible;
-  transition-duration: 180ms, 180ms, 180ms, 0s;
+  transition-duration: var(--dur-overlay-in), var(--dur-overlay-in), var(--dur-overlay-in), 0s;
   transition-delay: 0s;
 }
 

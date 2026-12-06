@@ -44,7 +44,7 @@ const {
         function apply(retheme) {
           var p = pref();
           var theme = p === 'system' ? (mq.matches ? 'dark' : 'light') : p;
-          if (retheme) {
+          if (retheme && root.getAttribute('data-theme') !== theme) {
             root.setAttribute('data-retheme', '');
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(function () {

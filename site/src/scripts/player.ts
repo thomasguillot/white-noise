@@ -117,6 +117,7 @@ function render() {
 
   const timing = playing && end !== null;
   lcd.toggleAttribute('data-on', timing);
+  lcd.toggleAttribute('data-unset', !timing && settings.timer === null);
   if (timing) {
     updateCountdown();
     tick ??= setInterval(updateCountdown, 250);
@@ -267,6 +268,7 @@ function setTimer(next: TimerMinutes) {
   saveSettings(storage, { timer: next });
   engine.setTimer(next);
   renderTimer();
+  render();
 }
 
 let timerMotion: Animation | undefined;
