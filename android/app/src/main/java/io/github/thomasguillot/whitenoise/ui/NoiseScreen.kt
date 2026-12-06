@@ -1,5 +1,11 @@
 package io.github.thomasguillot.whitenoise.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,9 +50,12 @@ import io.github.thomasguillot.whitenoise.settings.Sound
 import io.github.thomasguillot.whitenoise.ui.plastc.LcdReadout
 import io.github.thomasguillot.whitenoise.ui.plastc.LocalPlastc
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcKey
+import io.github.thomasguillot.whitenoise.ui.plastc.PlastcMotion
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcType
 import io.github.thomasguillot.whitenoise.ui.plastc.QuietIconButton
 import io.github.thomasguillot.whitenoise.ui.plastc.lcd
+import io.github.thomasguillot.whitenoise.ui.plastc.rememberReducedMotion
+import io.github.thomasguillot.whitenoise.ui.plastc.tick
 
 data class NoiseUiState(val playing: Boolean, val settings: Settings, val countdown: String?)
 
@@ -109,7 +119,7 @@ fun NoiseScreen(
                     .heightIn(min = LcdRow),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                state.countdown?.let { LcdReadout(text = it, label = "Sleep timer") }
+                TimerLcd(state.countdown)
             }
         }
     }
@@ -126,6 +136,45 @@ fun NoiseScreen(
 }
 
 private val LcdRow = 48.dp
+
+private class Held(var text: String = "")
+
+/**
+ * The sleep timer's LCD while [countdown] runs. It ticks in (180ms, from a 2dp blur and a 4dp drop)
+ * and fades out faster (120ms), holding its last reading as it goes.
+ */
+@Composable
+private fun TimerLcd(countdown: String?) {
+    val reduced = rememberReducedMotion()
+    val held = remember { Held() }
+    if (countdown != null) held.text = countdown
+    AnimatedVisibility(
+        visible = countdown != null,
+        enter = EnterTransition.None,
+        exit = ExitTransition.None,
+        label = "timer",
+    ) {
+        val alpha by transition.animateFloat(
+            transitionSpec = {
+                val millis = if (targetState == EnterExitState.Visible) PlastcMotion.TICK_IN_MILLIS else PlastcMotion.TICK_OUT_MILLIS
+                tween(millis, easing = PlastcMotion.EaseOut)
+            },
+            label = "alpha",
+        ) { if (it == EnterExitState.Visible) 1f else 0f }
+        // Leaving only fades, so the settle stays put once it has arrived.
+        val settle by transition.animateFloat(
+            transitionSpec = { tween(PlastcMotion.TICK_IN_MILLIS, easing = PlastcMotion.EaseOut) },
+            label = "settle",
+        ) { if (it == EnterExitState.PreEnter) 0f else 1f }
+        LcdReadout(
+            text = countdown ?: held.text,
+            label = "Sleep timer",
+            modifier = Modifier
+                .tick(reduced, rise = PlastcMotion.TickRise, alpha = { alpha }, settle = { settle })
+                .testTag(TIMER_LCD_TAG),
+        )
+    }
+}
 
 private val MarkShape = RoundedCornerShape(10.dp)
 
@@ -149,3 +198,4 @@ private fun HeaderMark() {
 }
 
 internal const val HEADER_MARK_TAG = "header-mark"
+internal const val TIMER_LCD_TAG = "timer-lcd"

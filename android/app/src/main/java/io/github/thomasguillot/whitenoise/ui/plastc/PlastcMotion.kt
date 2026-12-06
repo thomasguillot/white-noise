@@ -2,6 +2,7 @@ package io.github.thomasguillot.whitenoise.ui.plastc
 
 import android.content.ContentResolver
 import android.database.ContentObserver
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -19,8 +20,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -36,6 +39,10 @@ object PlastcMotion {
     const val LATCH_MILLIS = 160
     const val PRESS_SCALE = 0.985f
     val PressDrop: Dp = 1.dp
+    const val TICK_IN_MILLIS = 180
+    const val TICK_OUT_MILLIS = 120
+    val TickBlur: Dp = 2.dp
+    val TickRise: Dp = 4.dp
 }
 
 /**
@@ -93,4 +100,31 @@ internal fun Modifier.focusRing(shape: Shape, color: Color, focused: Boolean, of
             drawContent()
             if (focused) translate(-grow, -grow) { drawOutline(outline, color, style = Stroke(width)) }
         }
+    }
+
+/** One frame of Plastc's tick-in: the layer's opacity, its CSS `blur()` and how far below its rest it sits. */
+internal data class TickFrame(val alpha: Float, val blur: Dp, val drop: Dp)
+
+/**
+ * [alpha] is the layer's opacity; [settle] runs 0 to 1 as it arrives, taking the 2dp blur and the [rise]
+ * drop away with it. Reduced motion keeps the fade alone.
+ */
+internal fun tickFrame(alpha: Float, settle: Float, reduced: Boolean, rise: Dp = 0.dp): TickFrame {
+    val away = 1f - settle.coerceIn(0f, 1f)
+    return if (reduced) {
+        TickFrame(alpha.coerceIn(0f, 1f), 0.dp, 0.dp)
+    } else {
+        TickFrame(alpha.coerceIn(0f, 1f), PlastcMotion.TickBlur * away, rise * away)
+    }
+}
+
+/** [tickFrame] on a layer, read at draw time. The blur needs API 31; below it the layer only fades and drops. */
+internal fun Modifier.tick(reduced: Boolean, rise: Dp = 0.dp, alpha: () -> Float, settle: () -> Float = alpha): Modifier =
+    graphicsLayer {
+        val frame = tickFrame(alpha(), settle(), reduced, rise)
+        this.alpha = frame.alpha
+        translationY = frame.drop.toPx()
+        // A filter blur's sigma is its length; a box-shadow blur's is half of it, which is what cssBlurToRadius takes.
+        val radius = cssBlurToRadius(frame.blur.value * 2f, density).toPx()
+        renderEffect = if (Build.VERSION.SDK_INT >= 31 && radius > 0f) BlurEffect(radius, radius, TileMode.Decal) else null
     }

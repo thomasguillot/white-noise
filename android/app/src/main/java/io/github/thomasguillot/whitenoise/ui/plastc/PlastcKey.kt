@@ -100,7 +100,7 @@ fun PlastcKey(playing: Boolean, onClick: () -> Unit, modifier: Modifier = Modifi
                 stateDescription = if (playing) "Playing" else "Stopped"
             },
     ) {
-        Glyph(playing, size, Modifier.fillMaxSize())
+        Glyph(latch = { latch }, reduced = reduced, side = size)
     }
 }
 
@@ -152,18 +152,18 @@ private fun VectorGroup.addTo(out: Path, offset: Offset) {
     }
 }
 
+/**
+ * Both glyphs, crossfaded on the latch through a 2dp blur so one reads as turning into the other.
+ * [latch] is read at draw time, so the crossfade only redraws.
+ */
 @Composable
-private fun Glyph(playing: Boolean, side: Dp, modifier: Modifier) {
+private fun Glyph(latch: () -> Float, reduced: Boolean, side: Dp) {
     val play = ImageVector.vectorResource(R.drawable.ic_play_arrow)
     val pause = ImageVector.vectorResource(R.drawable.ic_pause)
     val shapes = remember(play, pause) {
         val bars = pause.glyphPath()
         GlyphShape(play.glyphPath(), PlayInkCentre) to GlyphShape(bars, bars.getBounds().center)
     }
-    val glyph = if (playing) {
-        modifier.embossed(shapes.second, shapes.second.unit(side))
-    } else {
-        modifier.debossed(shapes.first, shapes.first.unit(side))
-    }
-    Box(glyph)
+    Box(Modifier.fillMaxSize().tick(reduced, alpha = { 1f - latch() }).debossed(shapes.first, shapes.first.unit(side)))
+    Box(Modifier.fillMaxSize().tick(reduced, alpha = latch).embossed(shapes.second, shapes.second.unit(side)))
 }
