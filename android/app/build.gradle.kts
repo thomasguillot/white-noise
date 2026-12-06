@@ -1,4 +1,8 @@
-import java.util.zip.ZipFile
+import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.BuiltArtifactsLoader
+import java.io.ByteArrayOutputStream
+import javax.inject.Inject
+import org.gradle.process.ExecOperations
 
 plugins {
     alias(libs.plugins.android.application)
@@ -43,7 +47,7 @@ android {
 
 }
 
-val loopKeys = listOf("brown", "pink", "white", "fan")
+val loopNames = listOf("brown", "pink", "white", "fan")
 
 abstract class CopyLoops : DefaultTask() {
     @get:InputFiles
@@ -76,26 +80,67 @@ abstract class CopyLoops : DefaultTask() {
 
 val copyLoops = tasks.register<CopyLoops>("copyLoops") {
     loops.from(fileTree(rootProject.file("../audio/loops")) { include("*.m4a") })
-    keys.set(loopKeys)
+    keys.set(loopNames)
 }
 
-val verifyReleaseLoops = tasks.register("verifyReleaseLoops") {
-    val apk = layout.buildDirectory.file("outputs/apk/release/app-release-unsigned.apk")
-    inputs.file(apk)
-    doLast {
-        val entries = ZipFile(apk.get().asFile).use { zip ->
-            zip.entries().asSequence().map { it.name }.toList()
+abstract class VerifyRelease : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val apkFolder: DirectoryProperty
+
+    @get:Internal
+    abstract val artifactsLoader: Property<BuiltArtifactsLoader>
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val aapt2: RegularFileProperty
+
+    @get:Input
+    abstract val loopKeys: ListProperty<String>
+
+    @get:Input
+    abstract val forbiddenPermissions: ListProperty<String>
+
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @TaskAction
+    fun verify() {
+        val apk = checkNotNull(artifactsLoader.get().load(apkFolder.get())) { "No built artifacts in ${apkFolder.get()}" }
+            .elements.single().outputFile
+
+        fun aapt2(vararg args: String): String {
+            val out = ByteArrayOutputStream()
+            execOperations.exec {
+                commandLine(aapt2.get().asFile.absolutePath, *args, apk)
+                standardOutput = out
+            }
+            return out.toString()
         }
-        val missing = loopKeys.filter { key -> entries.none { it == "res/raw/$key.m4a" } }
+
+        val resources = aapt2("dump", "resources")
+        val missing = loopKeys.get().filter { key -> "raw/$key" !in resources.lineSequence().map { it.trim().substringAfterLast(' ') } }
         check(missing.isEmpty()) { "Release APK is missing loops: $missing" }
+
+        val permissions = aapt2("dump", "permissions")
+        val found = forbiddenPermissions.get().filter { it in permissions }
+        check(found.isEmpty()) { "Release APK requests forbidden permissions: $found" }
     }
 }
-
-tasks.matching { it.name == "assembleRelease" }.configureEach { finalizedBy(verifyReleaseLoops) }
 
 androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(copyLoops, CopyLoops::outputDir)
+    }
+    onVariants(selector().withBuildType("release")) { variant ->
+        val verify = tasks.register<VerifyRelease>("verifyReleaseLoops") {
+            apkFolder.set(variant.artifacts.get(SingleArtifact.APK))
+            artifactsLoader.set(variant.artifacts.getBuiltArtifactsLoader())
+            aapt2.set(sdkComponents.aapt2.flatMap { it.executable })
+            loopKeys.set(loopNames)
+            forbiddenPermissions.set(listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"))
+        }
+        tasks.matching { it.name == "assembleRelease" }.configureEach { finalizedBy(verify) }
     }
 }
 
