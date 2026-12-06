@@ -30,17 +30,40 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-async function networkFirst(request) {
+const NAVIGATION_TIMEOUT_MS = 3000;
+
+const pathOf = (request) => new URL(request.url).pathname;
+
+const isRevalidated = (pathname) => pathname === '/manifest.webmanifest' || pathname.startsWith('/icons/');
+
+async function networkFirst(event) {
   const cache = await caches.open(CACHE);
-  try {
-    const response = await fetch(request);
-    if (response.ok) await cache.put(request, response.clone());
+  const key = pathOf(event.request);
+  const fromCache = async () => (await cache.match(key)) ?? (await cache.match('/'));
+  const network = fetch(event.request).then(async (response) => {
+    if (response.ok) await cache.put(key, response.clone());
     return response;
+  });
+  event.waitUntil(network.catch(() => {}));
+  const timeout = new Promise((resolve) => setTimeout(resolve, NAVIGATION_TIMEOUT_MS)).then(fromCache);
+  try {
+    return (await Promise.race([network, timeout])) ?? (await network);
   } catch (error) {
-    const cached = (await cache.match(request, { ignoreSearch: true })) ?? (await cache.match('/'));
+    const cached = await fromCache();
     if (cached) return cached;
     throw error;
   }
+}
+
+async function staleWhileRevalidate(event) {
+  const cache = await caches.open(CACHE);
+  const key = pathOf(event.request);
+  const network = fetch(event.request).then(async (response) => {
+    if (response.ok) await cache.put(key, response.clone());
+    return response;
+  });
+  event.waitUntil(network.catch(() => {}));
+  return (await cache.match(key)) ?? network;
 }
 
 async function cacheFirst(request) {
@@ -58,7 +81,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
-    event.respondWith(networkFirst(request));
+    event.respondWith(networkFirst(event));
+  } else if (isRevalidated(url.pathname)) {
+    event.respondWith(staleWhileRevalidate(event));
   } else if (url.pathname.startsWith('/audio/') || url.pathname.startsWith('/_astro/') || SHELL.includes(url.pathname)) {
     event.respondWith(cacheFirst(request));
   }
