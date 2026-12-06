@@ -1,5 +1,6 @@
 import { createEngine } from '../lib/engine';
 import { loadSettings, saveSettings, SOUNDS, TIMERS, stepTimer, type Sound, type TimerMinutes } from '../lib/settings';
+import { EASE_OUT, fromPointer, textChange, TICK_IN_MS, TICK_OUT_MS, tickInFrames, tickOutFrames } from '../lib/motion';
 import { LOADING_DELAY_MS, statusText } from '../lib/status';
 import { readAppearance, setAppearance, type Appearance } from '../lib/theme';
 import { formatCountdown } from '../lib/timer';
@@ -17,6 +18,11 @@ const lcd = document.querySelector<HTMLElement>('[data-lcd]')!;
 const countdown = document.querySelector<HTMLElement>('[data-countdown]')!;
 const status = document.querySelector<HTMLElement>('[data-status]')!;
 const dialog = document.querySelector<HTMLDialogElement>('[data-settings]')!;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function tickIn(element: HTMLElement): Animation {
+  return element.animate(tickInFrames(reducedMotion.matches), { duration: TICK_IN_MS, easing: EASE_OUT });
+}
 
 const settings = loadSettings(storage);
 
@@ -77,6 +83,32 @@ function updateCountdown() {
   countdown.textContent = formatCountdown(end - Date.now());
 }
 
+let statusShown = '';
+let statusMotion: Animation | undefined;
+
+function showStatus(text: string) {
+  const change = textChange(statusShown, text);
+  if (change === 'none') return;
+  statusShown = text;
+  statusMotion?.cancel();
+  if (change === 'in') {
+    status.textContent = text;
+    statusMotion = tickIn(status);
+    return;
+  }
+  const motion = status.animate(tickOutFrames(), { duration: TICK_OUT_MS, easing: EASE_OUT, fill: 'forwards' });
+  statusMotion = motion;
+  motion.finished.then(
+    () => {
+      if (statusMotion !== motion) return;
+      status.textContent = '';
+      motion.cancel();
+      statusMotion = undefined;
+    },
+    () => {},
+  );
+}
+
 function render() {
   const { playing, end, error } = engine.state;
   const down = playing || pending;
@@ -84,7 +116,8 @@ function render() {
   key.setAttribute('aria-label', down ? 'Pause' : 'Play');
 
   const timing = playing && end !== null;
-  lcd.hidden = !timing;
+  lcd.toggleAttribute('data-on', timing);
+  lcd.toggleAttribute('data-unset', !timing && settings.timer === null);
   if (timing) {
     updateCountdown();
     tick ??= setInterval(updateCountdown, 250);
@@ -93,8 +126,7 @@ function render() {
     tick = undefined;
   }
 
-  const text = statusText({ error, playing, loading, lockMessage });
-  if (status.textContent !== text) status.textContent = text;
+  showStatus(statusText({ error, playing, loading, lockMessage }));
 
   if ('mediaSession' in navigator) {
     navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
@@ -215,12 +247,13 @@ radioGroup('sound', settings.sound, (value) => {
 });
 
 const timerValue = dialog.querySelector<HTMLElement>('[data-timer-value]')!;
+const timerText = timerValue.querySelector<HTMLElement>('[data-timer-text]')!;
 const timerSteps = [...dialog.querySelectorAll<HTMLButtonElement>('[data-timer-step]')];
 
 function renderTimer() {
   const index = TIMERS.findIndex((t) => t.minutes === settings.timer);
   const label = TIMERS[index].label;
-  timerValue.textContent = label;
+  timerText.textContent = label;
   timerValue.setAttribute('aria-valuenow', String(index));
   timerValue.setAttribute('aria-valuetext', label);
   for (const button of timerSteps) {
@@ -235,10 +268,18 @@ function setTimer(next: TimerMinutes) {
   saveSettings(storage, { timer: next });
   engine.setTimer(next);
   renderTimer();
+  render();
 }
 
+let timerMotion: Animation | undefined;
+
 for (const button of timerSteps) {
-  button.addEventListener('click', () => setTimer(stepTimer(settings.timer, button.dataset.timerStep === '1' ? 1 : -1)));
+  button.addEventListener('click', (event) => {
+    const before = settings.timer;
+    setTimer(stepTimer(settings.timer, button.dataset.timerStep === '1' ? 1 : -1));
+    if (settings.timer === before || !fromPointer(event) || timerMotion?.playState === 'running') return;
+    timerMotion = tickIn(timerText);
+  });
 }
 
 timerValue.addEventListener('keydown', (event) => {
@@ -260,8 +301,18 @@ radioGroup('appearance', readAppearance(storage), (value) => {
   setAppearance(storage, value as Appearance, window);
 });
 
-document.querySelector('[data-open-settings]')!.addEventListener('click', () => dialog.showModal());
-dialog.querySelector('[data-close-settings]')!.addEventListener('click', () => dialog.close());
+document.querySelector<HTMLButtonElement>('[data-open-settings]')!.addEventListener('click', (event) => {
+  dialog.classList.toggle('no-motion', !fromPointer(event));
+  dialog.showModal();
+});
+dialog.querySelector<HTMLButtonElement>('[data-close-settings]')!.addEventListener('click', (event) => {
+  dialog.classList.toggle('no-motion', !fromPointer(event));
+  dialog.close();
+});
+dialog.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') dialog.classList.add('no-motion');
+});
+dialog.addEventListener('pointerdown', () => dialog.classList.remove('no-motion'));
 dialog.addEventListener('click', (event) => {
   if (event.target !== dialog) return;
   const r = dialog.getBoundingClientRect();
