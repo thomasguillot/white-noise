@@ -88,7 +88,7 @@ private val SheetTitle = TextStyle(
     letterSpacing = (-0.01).em,
 )
 
-private val Hint = TextStyle(fontFamily = PlastcType.Geist, fontSize = 13.sp, lineHeight = 18.sp)
+private val FooterText = TextStyle(fontFamily = PlastcType.Geist, fontSize = 13.sp, lineHeight = 18.sp)
 
 private val Timers = SleepTimer.entries
 
@@ -158,10 +158,10 @@ internal fun SettingsSheet(
                     .padding(bottom = 20.dp)
                     .semantics { heading() },
             )
-            Group(hint = "Brown is deep, pink is soft, white is bright.") {
+            Group {
                 PlastcSegmented("Sound", Sound.entries, settings.sound, { it.label }, onSound)
             }
-            Group(hint = "The noise fades out over the last minute, then stops.") {
+            Group {
                 PlastcStepper(
                     label = "Timer",
                     options = Timers,
@@ -172,7 +172,7 @@ internal fun SettingsSheet(
                     increaseDescription = "Longer timer",
                 )
             }
-            Group(hint = null) {
+            Group {
                 PlastcSegmented("Appearance", Appearance.entries, settings.appearance, { it.label() }, onAppearance)
             }
             Footer()
@@ -220,13 +220,9 @@ private fun SheetBody(sheetState: SheetState, close: () -> Unit, content: @Compo
 }
 
 @Composable
-private fun Group(hint: String?, content: @Composable () -> Unit) {
-    val colors = LocalPlastc.current
+private fun Group(content: @Composable () -> Unit) {
     Column(Modifier.padding(bottom = 24.dp)) {
         content()
-        if (hint != null) {
-            Text(hint, style = Hint, color = colors.ink2, modifier = Modifier.padding(top = 8.dp))
-        }
     }
 }
 
@@ -244,7 +240,7 @@ private fun Footer() {
     ) {
         Text(
             "White Noise ${BuildConfig.VERSION_NAME}",
-            style = Hint,
+            style = FooterText,
             color = colors.ink3,
             modifier = Modifier.padding(end = 16.dp),
         )
@@ -264,7 +260,7 @@ private fun Footer() {
         ) {
             Text(
                 "Source code",
-                style = Hint.copy(fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline),
+                style = FooterText.copy(fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline),
                 color = if (pressed) colors.ink3 else colors.ink,
                 maxLines = 1,
                 softWrap = false,
