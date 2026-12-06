@@ -88,7 +88,7 @@ class NoiseScreenTest {
     }
 
     @Test
-    fun theTimerLcdTicksInAndHoldsItsLastReadingAsItFades() {
+    fun theTimerLcdTicksInAndStopsAnnouncingAsItFades() {
         var state by mutableStateOf(NoiseUiState(playing = false, settings = Settings(timer = SleepTimer.MIN_30), countdown = null))
         rule.setContent {
             PlastcTheme(Appearance.LIGHT) {
@@ -110,7 +110,8 @@ class NoiseScreenTest {
         rule.waitForIdle()
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeBy(PlastcMotion.TICK_OUT_MILLIS.toLong() / 2)
-        rule.onNodeWithText("30:00").assertExists()
+        rule.onNodeWithTag(TIMER_LCD_TAG).assertExists()
+        rule.onAllNodesWithText("30:00").assertCountEquals(0)
         rule.mainClock.advanceTimeBy(300)
         rule.waitForIdle()
         rule.mainClock.advanceTimeByFrame()

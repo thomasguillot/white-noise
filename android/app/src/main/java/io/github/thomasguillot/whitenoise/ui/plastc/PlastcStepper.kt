@@ -112,13 +112,10 @@ fun <T> PlastcStepper(
     val text = optionLabel(selected)
     val reduced = rememberReducedMotion()
     val inputMode = LocalInputModeManager.current
-    val tick = remember { Animatable(1f) }
     var tapped by remember { mutableStateOf(false) }
-    LaunchedEffect(text) {
-        if (!tapped) return@LaunchedEffect
+    val tick = remember(text) { Animatable(if (tapped) 0f else 1f) }
+    LaunchedEffect(tick) {
         tapped = false
-        if (tick.isRunning) return@LaunchedEffect
-        tick.snapTo(0f)
         tick.animateTo(1f, tween(PlastcMotion.TICK_IN_MILLIS, easing = PlastcMotion.EaseOut))
     }
     val step = { to: Int ->
@@ -171,7 +168,7 @@ fun <T> PlastcStepper(
                     color = colors.lcdInk,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.tick(reduced, rise = PlastcMotion.TickRise, alpha = { tick.value }),
+                    modifier = Modifier.tick(reduced, rise = PlastcMotion.TickRise, bleed = PlastcMotion.TickRise, alpha = { tick.value }),
                 )
             }
             StepKey(ImageVector.vectorResource(R.drawable.ic_add), increaseDescription, enabled = index < last) { step(index + 1) }

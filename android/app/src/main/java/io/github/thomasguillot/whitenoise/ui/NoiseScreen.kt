@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -137,17 +138,17 @@ fun NoiseScreen(
 
 private val LcdRow = 48.dp
 
-private class Held(var text: String = "")
+private val LcdBleed = 6.dp
 
 /**
  * The sleep timer's LCD while [countdown] runs. It ticks in (180ms, from a 2dp blur and a 4dp drop)
- * and fades out faster (120ms), holding its last reading as it goes.
+ * and fades out faster (120ms), holding its last reading as it goes but no longer announcing it.
  */
 @Composable
 private fun TimerLcd(countdown: String?) {
     val reduced = rememberReducedMotion()
-    val held = remember { Held() }
-    if (countdown != null) held.text = countdown
+    var held by remember { mutableStateOf("") }
+    if (countdown != null && countdown != held) held = countdown
     AnimatedVisibility(
         visible = countdown != null,
         enter = EnterTransition.None,
@@ -167,11 +168,12 @@ private fun TimerLcd(countdown: String?) {
             label = "settle",
         ) { if (it == EnterExitState.PreEnter) 0f else 1f }
         LcdReadout(
-            text = countdown ?: held.text,
+            text = countdown ?: held,
             label = "Sleep timer",
             modifier = Modifier
-                .tick(reduced, rise = PlastcMotion.TickRise, alpha = { alpha }, settle = { settle })
-                .testTag(TIMER_LCD_TAG),
+                .tick(reduced, rise = PlastcMotion.TickRise, bleed = LcdBleed, alpha = { alpha }, settle = { settle })
+                .testTag(TIMER_LCD_TAG)
+                .then(if (countdown == null) Modifier.clearAndSetSemantics {} else Modifier),
         )
     }
 }

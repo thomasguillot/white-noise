@@ -95,19 +95,7 @@ class MotionTest {
     @Config(qualifiers = "xxhdpi")
     fun aTappedStepTicksInAndAnAccessibilityStepShowsAtOnce() {
         var timer by mutableStateOf(SleepTimer.MIN_30)
-        rule.setContent {
-            PlastcTheme(Appearance.LIGHT) {
-                PlastcStepper(
-                    label = "Timer",
-                    options = SleepTimer.entries,
-                    selected = timer,
-                    optionLabel = { it.label() },
-                    onSelect = { timer = it },
-                    decreaseDescription = "Shorter timer",
-                    increaseDescription = "Longer timer",
-                )
-            }
-        }
+        stepper({ timer }, { timer = it })
         rule.waitForIdle()
         val before = digits()
 
@@ -127,6 +115,45 @@ class MotionTest {
         assertEquals(SleepTimer.MIN_30, timer)
         val stepped = digits()
         assertTrue("an accessibility step shows $stepped of its $before ink on its first frame", stepped > before * 0.95f)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "xxhdpi")
+    fun anAccessibilityStepDuringATickShowsTheValueInFull() {
+        var timer by mutableStateOf(SleepTimer.MIN_30)
+        stepper({ timer }, { timer = it })
+        rule.waitForIdle()
+        val full = digits()
+
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithContentDescription("Longer timer").performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeByFrame()
+        rule.mainClock.advanceTimeBy(16)
+        rule.onNodeWithContentDescription("Timer").performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(300)
+
+        assertEquals(SleepTimer.MIN_30, timer)
+        val shown = digits()
+        assertTrue("the value settled at $shown of its $full ink", shown > full * 0.95f)
+    }
+
+    private fun stepper(timer: () -> SleepTimer, onSelect: (SleepTimer) -> Unit) {
+        rule.setContent {
+            PlastcTheme(Appearance.LIGHT) {
+                PlastcStepper(
+                    label = "Timer",
+                    options = SleepTimer.entries,
+                    selected = timer(),
+                    optionLabel = { it.label() },
+                    onSelect = onSelect,
+                    decreaseDescription = "Shorter timer",
+                    increaseDescription = "Longer timer",
+                )
+            }
+        }
     }
 
     @Test
