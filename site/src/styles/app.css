@@ -84,6 +84,7 @@
   filter: none;
 }
 .hint-bar {
+  z-index: 10;
   background: linear-gradient(to top, var(--k-housing) 55%, color-mix(in srgb, var(--k-housing) 0%, transparent));
   transition: opacity var(--dur-dialog-in) var(--ease-out);
 }
@@ -98,4 +99,30 @@ body:has(dialog.no-motion) .hint-bar { transition-duration: 0ms; }
   .hint-face { filter: none; }
   .key[aria-pressed] .glyph { filter: none; }
   .timer-lcd, .timer-lcd[data-on] { translate: none; filter: none; }
+}
+
+.screen {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.screens {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+.screens::before {
+  content: "";
+  grid-row: 2 / 4;
+  grid-column: 1;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.screens > main {
+  grid-row: 1 / 3;
+  grid-column: 1;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+.screens > footer {
+  grid-row: 3;
+  grid-column: 1;
 }
