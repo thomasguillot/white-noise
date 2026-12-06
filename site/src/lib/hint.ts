@@ -1,12 +1,11 @@
 export type Section = 'player' | 'android';
 
 export interface Hint {
-  label: string;
   target: Section;
 }
 
 export function hintFor(section: Section): Hint {
-  return section === 'player' ? { label: 'Android app', target: 'android' } : { label: 'Web app', target: 'player' };
+  return section === 'player' ? { target: 'android' } : { target: 'player' };
 }
 
 export function sectionFromIntersections(entries: { id: string; isIntersecting: boolean }[], current: Section): Section {

@@ -17,7 +17,10 @@ if (hint && player && android) {
     const { target } = hintFor(next);
     hint.dataset.section = next;
     hint.setAttribute('href', `#${target}`);
-    for (const [key, face] of Object.entries(faces)) face.inert = key !== target;
+    for (const [key, face] of Object.entries(faces)) {
+      face.inert = key !== target;
+      face.setAttribute('aria-hidden', String(key !== target));
+    }
   };
 
   const io = new IntersectionObserver(
@@ -37,7 +40,9 @@ if (hint && player && android) {
     event.preventDefault();
     const { target } = hintFor(section);
     render(target);
-    document.getElementById(target)!.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth' });
+    const destination = document.getElementById(target)!;
+    destination.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth' });
+    destination.focus({ preventScroll: true });
   });
 
   render('player');

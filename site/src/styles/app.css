@@ -38,7 +38,11 @@
   filter: none;
 }
 body:has(dialog[open]) .hint-bar { opacity: 0; }
-.hint-bar { transition: opacity 200ms ease; }
+.hint-bar {
+  background: linear-gradient(to top, var(--k-housing) 55%, color-mix(in srgb, var(--k-housing) 0%, transparent));
+  transition: opacity 200ms ease;
+}
+#player:focus, #android:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .hint-face { filter: none; }

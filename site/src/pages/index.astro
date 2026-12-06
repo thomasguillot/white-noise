@@ -6,7 +6,7 @@ import { FDROID_URL, PLASTC_URL, RELEASES_URL, SOURCE_URL } from '../lib/links';
 
 const features = [
   { title: 'Plays with the screen off', text: 'Lock the phone and put it face down. The noise keeps going.' },
-  { title: 'A sleep timer that fades out', text: 'Pick 15 minutes to 2 hours. The noise fades over the last minute, then stops.' },
+  { title: 'A sleep timer that fades out', text: 'Pick 30 minutes to 12 hours. The noise fades over the last minute, then stops.' },
   { title: 'No tracking', text: 'No accounts, no analytics and no internet permission.' },
 ];
 ---
@@ -14,7 +14,7 @@ const features = [
   <main>
     <Player />
 
-    <section id="android" class="max-w-[1080px] mx-auto px-4 md:px-8 scroll-mt-4" aria-labelledby="android-title">
+    <section id="android" tabindex="-1" class="max-w-[1080px] mx-auto px-4 md:px-8 scroll-mt-4" aria-labelledby="android-title">
       <div class="py-16 md:py-24 border-t border-[color:var(--k-seam)] grid gap-10 md:gap-14 md:grid-cols-2 md:items-center">
         <div>
           <p class="engraved">Android</p>

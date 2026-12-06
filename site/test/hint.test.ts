@@ -3,10 +3,10 @@ import { hintFor, sectionFromIntersections } from '../src/lib/hint';
 
 describe('hintFor', () => {
   it('points down to the Android section from the player', () => {
-    expect(hintFor('player')).toEqual({ label: 'Android app', target: 'android' });
+    expect(hintFor('player')).toEqual({ target: 'android' });
   });
   it('points back up to the player from the Android section', () => {
-    expect(hintFor('android')).toEqual({ label: 'Web app', target: 'player' });
+    expect(hintFor('android')).toEqual({ target: 'player' });
   });
 });
 
