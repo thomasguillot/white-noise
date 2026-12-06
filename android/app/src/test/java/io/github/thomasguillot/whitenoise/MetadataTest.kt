@@ -57,6 +57,7 @@ class MetadataTest {
         for ((type, name) in listOf(
             "mipmap" to "ic_launcher",
             "mipmap" to "ic_launcher_round",
+            "drawable" to "ic_launcher_background",
             "drawable" to "ic_launcher_foreground",
             "drawable" to "ic_launcher_monochrome",
             "drawable" to "ic_notification",
