@@ -133,7 +133,7 @@ androidComponents {
         variant.sources.res?.addGeneratedSourceDirectory(copyLoops, CopyLoops::outputDir)
     }
     onVariants(selector().withBuildType("release")) { variant ->
-        val verify = tasks.register<VerifyRelease>("verifyReleaseLoops") {
+        val verify = tasks.register<VerifyRelease>("verify${variant.name.replaceFirstChar { it.uppercase() }}Loops") {
             apkFolder.set(variant.artifacts.get(SingleArtifact.APK))
             artifactsLoader.set(variant.artifacts.getBuiltArtifactsLoader())
             aapt2.set(sdkComponents.aapt2.flatMap { it.executable })

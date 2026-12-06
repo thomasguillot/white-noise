@@ -45,6 +45,21 @@ class MainViewModelTest {
     }
 
     @Test
+    fun appearanceFlowStartsWithTheStoredValueNotTheDefault() = runTest(dispatcher) {
+        val store = FakeStore()
+        SettingsRepository(store).setAppearance(Appearance.DARK)
+        val viewModel = viewModel(store)
+        val seen = mutableListOf<Appearance>()
+        backgroundScope.launch { viewModel.appearance.collect { seen += it } }
+        runCurrent()
+        assertEquals(listOf(Appearance.DARK), seen)
+
+        SettingsRepository(store).setSound(Sound.PINK)
+        runCurrent()
+        assertEquals(listOf(Appearance.DARK), seen)
+    }
+
+    @Test
     fun countdownTicksEachSecondUntilTheTimerEnds() = runTest(dispatcher) {
         val viewModel = viewModel()
         assertNull(viewModel.state.value.countdown)

@@ -2,6 +2,7 @@ package io.github.thomasguillot.whitenoise
 
 import android.content.ComponentName
 import android.graphics.Color
+import androidx.core.graphics.drawable.toDrawable
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
@@ -48,10 +49,12 @@ class MainActivity : ComponentActivity() {
                 Appearance.LIGHT -> false
                 Appearance.DARK -> true
             }
-            LaunchedEffect(state.settings.appearance) {
-                applyApplicationNightMode(this@MainActivity, state.settings.appearance)
+            LaunchedEffect(Unit) {
+                viewModel.appearance.collect { applyApplicationNightMode(this@MainActivity, it) }
             }
             DisposableEffect(dark) {
+                val housing = if (dark) PlastcColors.Dark.housing else PlastcColors.Light.housing
+                window.setBackgroundDrawable(housing.toArgb().toDrawable())
                 enableEdgeToEdge(
                     statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
                     navigationBarStyle = SystemBarStyle.auto(LightScrim, DarkScrim) { dark },

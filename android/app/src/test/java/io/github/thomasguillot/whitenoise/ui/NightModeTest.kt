@@ -38,5 +38,6 @@ class NightModeTest {
     @Config(sdk = [30])
     fun doesNothingBeforeAndroid12() {
         applyApplicationNightMode(context, Appearance.DARK)
+        assertEquals(UiModeManager.MODE_NIGHT_AUTO, shadowOf(uiMode).applicationNightMode)
     }
 }
