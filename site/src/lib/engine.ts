@@ -9,6 +9,7 @@ const FADE_IN_S = 2;
 const FADE_OUT_S = 0.4;
 const DIP_S = 0.4;
 const TIMER_FADE_STEPS = 64;
+const RESUME_WAIT_MS = 1000;
 
 export interface EngineState {
   playing: boolean;
@@ -21,6 +22,7 @@ export interface Engine {
   pause(): void;
   setSound(sound: Sound): void;
   setTimer(minutes: TimerMinutes): void;
+  recover(): Promise<void>;
   readonly state: EngineState;
   subscribe(fn: () => void): () => void;
 }
@@ -37,6 +39,8 @@ export function loopRegion(bufferLength: number, sampleRate: number): { start: n
   const start = Math.min(ENCODER_DELAY_S, duration - LOOP_SECONDS);
   return { start, end: start + LOOP_SECONDS };
 }
+
+const isRunning = (c: AudioContext) => c.state === 'running';
 
 interface Voice {
   source: AudioBufferSourceNode;
@@ -238,11 +242,22 @@ export function createEngine(deps: EngineDeps): Engine {
     scheduleTimer(minutes);
   }
 
+  async function recover(): Promise<void> {
+    const c = ctx;
+    if (!state.playing || !c || isRunning(c)) return;
+    await Promise.race([
+      c.resume().catch(() => {}),
+      new Promise<void>((r) => setTimeout(r, RESUME_WAIT_MS)),
+    ]);
+    if (state.playing && ctx === c && !isRunning(c)) finish();
+  }
+
   const engine: Engine = {
     play,
     pause,
     setSound,
     setTimer,
+    recover,
     get state() { return state; },
     subscribe(fn) {
       listeners.add(fn);

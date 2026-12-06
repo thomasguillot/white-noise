@@ -182,7 +182,10 @@ if ('mediaSession' in navigator) {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && engine.state.playing && !screenLock.held) void keepAwake();
+  if (document.visibilityState !== 'visible') return;
+  void engine.recover().then(() => {
+    if (engine.state.playing && !screenLock.held) void keepAwake();
+  });
 });
 
 type Handler = (value: string) => void;

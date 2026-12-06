@@ -18,6 +18,7 @@ class FakeSource {
 }
 class FakeContext {
   currentTime = 0;
+  state = 'running';
   destination = {};
   sources: FakeSource[] = [];
   gains: FakeGain[] = [];
@@ -254,5 +255,71 @@ describe('engine', () => {
     fn.mockClear();
     engine.pause();
     expect(fn).not.toHaveBeenCalled();
+  });
+
+  describe('recover', () => {
+    it('leaves a running context alone', async () => {
+      const { ctx, engine } = setup();
+      await engine.play('brown', 30);
+      ctx.resume.mockClear();
+      await engine.recover();
+      expect(ctx.resume).not.toHaveBeenCalled();
+      expect(engine.state.playing).toBe(true);
+    });
+
+    it('keeps playing when a suspended context resumes', async () => {
+      const { ctx, engine } = setup();
+      await engine.play('brown', 30);
+      ctx.state = 'suspended';
+      ctx.resume.mockImplementation(() => { ctx.state = 'running'; return Promise.resolve(); });
+      await engine.recover();
+      expect(engine.state.playing).toBe(true);
+      expect(engine.state.end).not.toBeNull();
+      expect(ctx.sources[0].stop).not.toHaveBeenCalled();
+    });
+
+    it('unlatches without an error when the context stays interrupted', async () => {
+      const { ctx, engine } = setup();
+      await engine.play('brown', 30);
+      ctx.state = 'interrupted';
+      await engine.recover();
+      expect(engine.state).toEqual({ playing: false, end: null, error: null });
+      expect(ctx.sources[0].stop).toHaveBeenCalled();
+      vi.advanceTimersByTime(3_600_000);
+      expect(engine.state.playing).toBe(false);
+    });
+
+    it('unlatches when resume fails', async () => {
+      const { ctx, engine } = setup();
+      await engine.play('brown', null);
+      ctx.state = 'suspended';
+      ctx.resume.mockImplementation(() => Promise.reject(new Error('not allowed')));
+      await engine.recover();
+      expect(engine.state).toEqual({ playing: false, end: null, error: null });
+    });
+
+    it('unlatches when resume never settles', async () => {
+      const { ctx, engine } = setup();
+      await engine.play('brown', null);
+      ctx.state = 'suspended';
+      ctx.resume.mockImplementation(() => new Promise<void>(() => {}));
+      const done = engine.recover();
+      await vi.advanceTimersByTimeAsync(999);
+      expect(engine.state.playing).toBe(true);
+      await vi.advanceTimersByTimeAsync(1);
+      await done;
+      expect(engine.state.playing).toBe(false);
+      expect(engine.state.error).toBeNull();
+    });
+
+    it('does nothing while paused', async () => {
+      const { ctx, engine } = setup();
+      await engine.play('brown', null);
+      engine.pause();
+      ctx.state = 'suspended';
+      ctx.resume.mockClear();
+      await engine.recover();
+      expect(ctx.resume).not.toHaveBeenCalled();
+    });
   });
 });
