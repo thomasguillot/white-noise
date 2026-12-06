@@ -1,5 +1,6 @@
 import { createEngine } from '../lib/engine';
 import { loadSettings, saveSettings, SOUNDS, type Sound, type TimerMinutes } from '../lib/settings';
+import { LOADING_DELAY_MS, statusText } from '../lib/status';
 import { readAppearance, setAppearance, type Appearance } from '../lib/theme';
 import { formatCountdown } from '../lib/timer';
 
@@ -30,6 +31,8 @@ const engine = createEngine({
 });
 
 let pending = false;
+let loading = false;
+let loadingTimer: ReturnType<typeof setTimeout> | undefined;
 let attempt = 0;
 let lock: WakeLockSentinel | null = null;
 let lockMessage = '';
@@ -90,7 +93,7 @@ function render() {
     tick = undefined;
   }
 
-  const text = error ?? (playing ? lockMessage : '');
+  const text = statusText({ error, playing, loading, lockMessage });
   if (status.textContent !== text) status.textContent = text;
 
   if ('mediaSession' in navigator) {
@@ -116,10 +119,18 @@ function start() {
   const mine = ++attempt;
   const minutes = settings.timer;
   pending = true;
+  clearTimeout(loadingTimer);
+  loadingTimer = setTimeout(() => {
+    if (mine !== attempt || !pending) return;
+    loading = true;
+    render();
+  }, LOADING_DELAY_MS);
   render();
   void engine.play(settings.sound, minutes).finally(() => {
     if (mine !== attempt) return;
     pending = false;
+    clearTimeout(loadingTimer);
+    loading = false;
     if (engine.state.playing && settings.timer !== minutes) engine.setTimer(settings.timer);
     render();
   });
@@ -128,6 +139,8 @@ function start() {
 function stop() {
   attempt++;
   pending = false;
+  clearTimeout(loadingTimer);
+  loading = false;
   engine.pause();
   render();
 }
