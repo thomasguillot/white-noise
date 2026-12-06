@@ -1,0 +1,276 @@
+import { createEngine } from '../lib/engine';
+import { loadSettings, saveSettings, SOUNDS, TIMERS, stepTimer, type Sound, type TimerMinutes } from '../lib/settings';
+import { LOADING_DELAY_MS, statusText } from '../lib/status';
+import { readAppearance, setAppearance, type Appearance } from '../lib/theme';
+import { formatCountdown } from '../lib/timer';
+
+const storage = (() => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+})();
+
+const key = document.querySelector<HTMLButtonElement>('[data-key]')!;
+const lcd = document.querySelector<HTMLElement>('[data-lcd]')!;
+const countdown = document.querySelector<HTMLElement>('[data-countdown]')!;
+const status = document.querySelector<HTMLElement>('[data-status]')!;
+const dialog = document.querySelector<HTMLDialogElement>('[data-settings]')!;
+
+const settings = loadSettings(storage);
+
+const engine = createEngine({
+  createContext: () => new AudioContext({ latencyHint: 'playback' }),
+  fetchLoop: async (sound) => {
+    const response = await fetch(`/audio/${sound}.m4a`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.arrayBuffer();
+  },
+  now: () => Date.now(),
+});
+
+let pending = false;
+let loading = false;
+let loadingTimer: ReturnType<typeof setTimeout> | undefined;
+let attempt = 0;
+let lock: WakeLockSentinel | null = null;
+let lockMessage = '';
+let tick: ReturnType<typeof setInterval> | undefined;
+
+function soundLabel(sound: Sound): string {
+  return SOUNDS.find((s) => s.key === sound)?.label ?? 'White Noise';
+}
+
+async function keepAwake() {
+  if (!('wakeLock' in navigator)) {
+    lockMessage = 'This browser can’t keep the screen on';
+    render();
+    return;
+  }
+  try {
+    const sentinel = await navigator.wakeLock.request('screen');
+    if (!engine.state.playing) {
+      void sentinel.release();
+      return;
+    }
+    lock = sentinel;
+    lock.addEventListener('release', () => {
+      if (lock === sentinel) lock = null;
+    });
+    lockMessage = 'Screen will stay on';
+  } catch {
+    lockMessage = 'Couldn’t keep the screen on';
+  }
+  render();
+}
+
+function letSleep() {
+  void lock?.release();
+  lock = null;
+  lockMessage = '';
+}
+
+function updateCountdown() {
+  const { playing, end } = engine.state;
+  if (!playing || end === null) return;
+  countdown.textContent = formatCountdown(end - Date.now());
+}
+
+function render() {
+  const { playing, end, error } = engine.state;
+  const down = playing || pending;
+  key.setAttribute('aria-pressed', String(down));
+  key.setAttribute('aria-label', down ? 'Pause' : 'Play');
+
+  const timing = playing && end !== null;
+  lcd.hidden = !timing;
+  if (timing) {
+    updateCountdown();
+    tick ??= setInterval(updateCountdown, 250);
+  } else {
+    clearInterval(tick);
+    tick = undefined;
+  }
+
+  const text = statusText({ error, playing, loading, lockMessage });
+  if (status.textContent !== text) status.textContent = text;
+
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+  }
+}
+
+let wasPlaying = false;
+engine.subscribe(() => {
+  const { playing } = engine.state;
+  if (playing && !wasPlaying) {
+    void keepAwake();
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: 'White Noise', artist: soundLabel(settings.sound) });
+    }
+  }
+  if (!playing && wasPlaying) letSleep();
+  wasPlaying = playing;
+  render();
+});
+
+function start() {
+  const mine = ++attempt;
+  const minutes = settings.timer;
+  pending = true;
+  clearTimeout(loadingTimer);
+  loadingTimer = setTimeout(() => {
+    if (mine !== attempt || !pending) return;
+    loading = true;
+    render();
+  }, LOADING_DELAY_MS);
+  render();
+  void engine.play(settings.sound, minutes).finally(() => {
+    if (mine !== attempt) return;
+    pending = false;
+    clearTimeout(loadingTimer);
+    loading = false;
+    if (engine.state.playing && settings.timer !== minutes) engine.setTimer(settings.timer);
+    render();
+  });
+}
+
+function stop() {
+  attempt++;
+  pending = false;
+  clearTimeout(loadingTimer);
+  loading = false;
+  engine.pause();
+  render();
+}
+
+key.addEventListener('click', () => {
+  if (engine.state.playing || pending) stop();
+  else start();
+});
+
+if ('mediaSession' in navigator) {
+  navigator.mediaSession.setActionHandler('play', () => {
+    if (!engine.state.playing && !pending) start();
+  });
+  navigator.mediaSession.setActionHandler('pause', () => {
+    if (engine.state.playing || pending) stop();
+  });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && engine.state.playing && !lock) void keepAwake();
+});
+
+type Handler = (value: string) => void;
+
+function radioGroup(name: string, initial: string, onChange: Handler) {
+  const group = dialog.querySelector<HTMLElement>(`[data-group="${name}"]`)!;
+  const radios = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+
+  const check = (value: string) => {
+    for (const radio of radios) {
+      const on = radio.dataset.value === value;
+      radio.setAttribute('aria-checked', String(on));
+      radio.tabIndex = on ? 0 : -1;
+    }
+  };
+  check(initial);
+
+  const choose = (radio: HTMLButtonElement) => {
+    const value = radio.dataset.value!;
+    if (radio.getAttribute('aria-checked') === 'true') return;
+    check(value);
+    onChange(value);
+  };
+
+  group.addEventListener('click', (event) => {
+    const radio = (event.target as Element).closest<HTMLButtonElement>('[role="radio"]');
+    if (radio) choose(radio);
+  });
+
+  group.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const current = radios.indexOf(event.target as HTMLButtonElement);
+    if (step === undefined && event.key !== 'Home' && event.key !== 'End') return;
+    if (current === -1) return;
+    event.preventDefault();
+    const next =
+      event.key === 'Home' ? 0
+      : event.key === 'End' ? radios.length - 1
+      : (current + step! + radios.length) % radios.length;
+    radios[next].focus();
+    choose(radios[next]);
+  });
+}
+
+radioGroup('sound', settings.sound, (value) => {
+  settings.sound = value as Sound;
+  saveSettings(storage, { sound: settings.sound });
+  engine.setSound(settings.sound);
+  if (engine.state.playing && 'mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: 'White Noise', artist: soundLabel(settings.sound) });
+  }
+});
+
+const timerValue = dialog.querySelector<HTMLElement>('[data-timer-value]')!;
+const timerSteps = [...dialog.querySelectorAll<HTMLButtonElement>('[data-timer-step]')];
+
+function renderTimer() {
+  const index = TIMERS.findIndex((t) => t.minutes === settings.timer);
+  const label = TIMERS[index].label;
+  timerValue.textContent = label;
+  timerValue.setAttribute('aria-valuenow', String(index));
+  timerValue.setAttribute('aria-valuetext', label);
+  for (const button of timerSteps) {
+    const atEnd = button.dataset.timerStep === '1' ? index === TIMERS.length - 1 : index === 0;
+    button.setAttribute('aria-disabled', String(atEnd));
+  }
+}
+
+function setTimer(next: TimerMinutes) {
+  if (next === settings.timer) return;
+  settings.timer = next;
+  saveSettings(storage, { timer: next });
+  engine.setTimer(next);
+  renderTimer();
+}
+
+for (const button of timerSteps) {
+  button.addEventListener('click', () => setTimer(stepTimer(settings.timer, button.dataset.timerStep === '1' ? 1 : -1)));
+}
+
+timerValue.addEventListener('keydown', (event) => {
+  if (event.altKey || event.metaKey || event.ctrlKey) return;
+  const target =
+    event.key === 'ArrowUp' || event.key === 'ArrowRight' ? stepTimer(settings.timer, 1)
+    : event.key === 'ArrowDown' || event.key === 'ArrowLeft' ? stepTimer(settings.timer, -1)
+    : event.key === 'Home' ? TIMERS[0].minutes
+    : event.key === 'End' ? TIMERS[TIMERS.length - 1].minutes
+    : undefined;
+  if (target === undefined) return;
+  event.preventDefault();
+  setTimer(target);
+});
+
+renderTimer();
+
+radioGroup('appearance', readAppearance(storage), (value) => {
+  setAppearance(storage, value as Appearance, window);
+});
+
+document.querySelector('[data-open-settings]')!.addEventListener('click', () => dialog.showModal());
+dialog.querySelector('[data-close-settings]')!.addEventListener('click', () => dialog.close());
+dialog.addEventListener('click', (event) => {
+  if (event.target !== dialog) return;
+  const r = dialog.getBoundingClientRect();
+  const outside = event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
+  if (outside) dialog.close();
+});
+
+render();
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('/sw.js').catch(() => {});
+}

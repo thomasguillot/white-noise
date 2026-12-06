@@ -44,7 +44,22 @@ fun Modifier.float(shape: Shape, depth: Float = 1f): Modifier = this then DepthE
 /** A recessed readout window: the `.lcd` glass and its inner shadow. */
 fun Modifier.lcd(shape: Shape, depth: Float = 1f): Modifier = this then DepthElement(Recipe.Lcd, shape, depth)
 
-internal enum class Recipe { Raised, Pressed, Latched, Recessed, Cast, Float, Lcd }
+/**
+ * A glyph pressed into a part: `ink` with the web key's deboss filter (a shaded inner edge, a soft dark
+ * rim outside the top left, a hard highlight lip outside the bottom right). [depth] is the size in dp of
+ * one of the glyph's viewport units, so the edges scale with the glyph as the web's filter does.
+ */
+fun Modifier.debossed(shape: Shape, depth: Float): Modifier = this then DepthElement(Recipe.Deboss, shape, depth)
+
+/**
+ * A glyph standing proud of a part, the opposite of [debossed] under Plastc's top-left light: `ink` with a
+ * hard specular edge inside its top left, a faint shade inside its bottom right (which carries the effect in
+ * the dark theme, where the highlight is lost on light ink) and a soft shadow outside its bottom right.
+ * [depth] as for [debossed].
+ */
+fun Modifier.embossed(shape: Shape, depth: Float): Modifier = this then DepthElement(Recipe.Emboss, shape, depth)
+
+internal enum class Recipe { Raised, Pressed, Latched, Recessed, Cast, Float, Lcd, Deboss, Emboss }
 
 /** One CSS `box-shadow` layer, in CSS px (1px = 1dp). */
 internal data class Layer(
@@ -104,6 +119,16 @@ internal fun Recipe.layers(c: PlastcColors, d: Float = 1f): List<Layer> = when (
         inset(0f, 6f, 14f, -6f, Color.Black.copy(alpha = 0.25f)),
         outer(0f, 1f, 0f, 0f, c.highlight(0.8f)),
     )
+    Recipe.Deboss -> listOf(
+        inset(4f * d, 4.5f * d, 6f * d, 0f, c.shadow(0.16f)),
+        outer(-4f * d, -4.5f * d, 6f * d, 0f, c.shadow(0.18f)),
+        outer(4f * d, 4.5f * d, 0f, 0f, c.highlight(0.8f)),
+    )
+    Recipe.Emboss -> listOf(
+        inset(5f * d, 5f * d, 0f, 0f, c.highlight(0.85f)),
+        inset(-5f * d, -5f * d, 3f * d, 0f, c.shadow(0.08f)),
+        outer(5f * d, 5f * d, 5f * d, 0f, c.shadow(0.22f)),
+    )
 }
 
 /** The `--k-cast` body: `linear-gradient(180deg, housing-up, housing 70%, housing-down)`. */
@@ -115,6 +140,7 @@ internal fun Recipe.body(c: PlastcColors): List<Brush> = when (this) {
     Recipe.Latched -> listOf(SolidColor(c.well))
     Recipe.Recessed -> listOf(SolidColor(c.housingDown))
     Recipe.Float -> listOf(SolidColor(c.housingUp))
+    Recipe.Deboss, Recipe.Emboss -> listOf(SolidColor(c.ink))
     Recipe.Lcd -> listOf(
         SolidColor(c.lcd),
         Brush.verticalGradient(0f to Color.White.copy(alpha = 0.06f), 0.4f to Color.Transparent),

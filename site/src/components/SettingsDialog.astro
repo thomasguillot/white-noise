@@ -1,0 +1,81 @@
+---
+import { SOUNDS, TIMERS } from '../lib/settings';
+
+const groups = [
+  {
+    name: 'sound',
+    label: 'Sound',
+    hint: 'Brown is deep, pink is soft, white is bright.',
+    options: SOUNDS.map(({ key, label }) => ({ value: key, label })),
+  },
+  {
+    name: 'timer',
+    label: 'Timer',
+    hint: '',
+    options: [],
+  },
+  {
+    name: 'appearance',
+    label: 'Appearance',
+    hint: '',
+    options: [
+      { value: 'system', label: 'System' },
+      { value: 'light', label: 'Light' },
+      { value: 'dark', label: 'Dark' },
+    ],
+  },
+];
+---
+<dialog class="dialog" id="settings" aria-labelledby="settings-title" closedby="any" data-settings>
+  <div class="flex items-center justify-between gap-4 -mt-1 -mr-2">
+    <h2 id="settings-title" class="text-lg font-bold tracking-[-0.01em]">Settings</h2>
+    <button type="button" class="btn btn-quiet btn-icon btn-sm" aria-label="Close" data-close-settings>
+      <svg class="size-6!" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-438 270-228q-9 9-21 9t-21-9q-9-9-9-21t9-21l210-210-210-210q-9-9-9-21t9-21q9-9 21-9t21 9l210 210 210-210q9-9 21-9t21 9q9 9 9 21t-9 21L522-480l210 210q9 9 9 21t-9 21q-9 9-21 9t-21-9L480-438Z"/></svg>
+    </button>
+  </div>
+  <div class="grid gap-6 mt-5">
+    {groups.map(({ name, label, hint, options }) => name === 'timer' ? (
+      <div>
+        <p class="label" id="timer-label">Timer</p>
+        <div class="flex items-center gap-3" data-timer-stepper>
+          <button type="button" class="btn btn-icon" aria-label="Shorter timer" aria-controls="timer-value" aria-disabled="true" data-timer-step="-1">
+            <svg class="size-6!" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M230-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h500q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H230Z"/></svg>
+          </button>
+          <div
+            id="timer-value"
+            class="lcd flex-1 h-10 flex items-center justify-center text-[17px] font-semibold leading-none whitespace-nowrap select-none [word-spacing:-0.3em]"
+            role="spinbutton"
+            tabindex="0"
+            aria-labelledby="timer-label"
+            aria-describedby="timer-hint"
+            aria-valuemin="0"
+            aria-valuemax={TIMERS.length - 1}
+            aria-valuenow="0"
+            aria-valuetext={TIMERS[0].label}
+            data-timer-value
+          >{TIMERS[0].label}</div>
+          <button type="button" class="btn btn-icon" aria-label="Longer timer" aria-controls="timer-value" data-timer-step="1">
+            <svg class="size-6!" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M450-450H230q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h220v-220q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v220h220q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H510v220q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-220Z"/></svg>
+          </button>
+        </div>
+        <p class="hint" id="timer-hint">The noise fades out over the last minute, then stops.</p>
+      </div>
+    ) : (
+      <div>
+        <p class="label" id={`${name}-label`}>{label}</p>
+        <div
+          class="seg flex w-full *:flex-1! *:justify-center *:whitespace-nowrap *:px-2.5!"
+          role="radiogroup"
+          aria-labelledby={`${name}-label`}
+          aria-describedby={hint ? `${name}-hint` : undefined}
+          data-group={name}
+        >
+          {options.map(({ value, label: text }, i) => (
+            <button type="button" role="radio" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-value={value}>{text}</button>
+          ))}
+        </div>
+        {hint && <p class="hint" id={`${name}-hint`}>{hint}</p>}
+      </div>
+    ))}
+  </div>
+</dialog>

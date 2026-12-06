@@ -1,0 +1,44 @@
+<div id="player" tabindex="-1" class="min-h-[100svh] grid grid-rows-[auto_1fr_auto] px-4 md:px-8 pt-[max(16px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]">
+  <header class="w-full max-w-[1016px] mx-auto flex items-center justify-between gap-4">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <img src="/icons/favicon.svg" alt="" aria-hidden="true" width="28" height="28" class="size-7 shrink-0" />
+      <h1 class="text-[15px] font-bold tracking-[-0.01em]">White Noise</h1>
+    </div>
+    <button type="button" class="btn btn-quiet btn-icon" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" data-open-settings>
+      <svg class="size-6!" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M435.5-128.63Q427-137.25 427-150v-165q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v53h323q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H487v52q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM150-202q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h187q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H150Zm165.5-174.63Q307-385.25 307-398v-52H150q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h157v-54q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v166q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM457-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h353q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H457Zm144.5-173.63Q593-632.25 593-645v-165q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v52h157q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H653v53q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM150-698q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h353q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H150Z"/></svg>
+    </button>
+  </header>
+
+  <div class="grid content-center justify-items-center gap-8 py-10">
+    <svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false"><filter id="deboss" x="-10%" y="-10%" width="125%" height="125%" color-interpolation-filters="sRGB"><feOffset in="SourceAlpha" dx="4" dy="4.5" result="lip-shape"/><feFlood style="flood-color: rgb(var(--k-hl) / calc(0.8 * var(--k-hl-a)))"/><feComposite in2="lip-shape" operator="in" result="lip-fill"/><feComposite in="lip-fill" in2="SourceAlpha" operator="out" result="lip"/><feOffset in="SourceAlpha" dx="-4" dy="-4.5" result="rim-shape"/><feGaussianBlur in="rim-shape" stdDeviation="3" result="rim-soft"/><feFlood style="flood-color: rgb(var(--k-sh) / calc(0.18 * var(--k-sh-a)))"/><feComposite in2="rim-soft" operator="in" result="rim-fill"/><feComposite in="rim-fill" in2="SourceAlpha" operator="out" result="rim"/><feComponentTransfer in="SourceAlpha" result="hole"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer><feOffset in="hole" dx="4" dy="4.5" result="hole-shifted"/><feGaussianBlur in="hole-shifted" stdDeviation="3" result="hole-soft"/><feFlood style="flood-color: rgb(var(--k-sh) / calc(0.16 * var(--k-sh-a)))"/><feComposite in2="hole-soft" operator="in" result="shade"/><feComposite in="shade" in2="SourceAlpha" operator="in" result="inner"/><feMerge><feMergeNode in="lip"/><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/><feMergeNode in="inner"/></feMerge></filter><filter id="emboss" x="-10%" y="-10%" width="125%" height="125%" color-interpolation-filters="sRGB"><feOffset in="SourceAlpha" dx="5" dy="5" result="inset-shape"/><feComposite in="SourceAlpha" in2="inset-shape" operator="out" result="edge"/><feFlood style="flood-color: rgb(var(--k-hl) / calc(0.85 * var(--k-hl-a)))"/><feComposite in2="edge" operator="in" result="highlight"/><feOffset in="SourceAlpha" dx="5" dy="5" result="cast-shape"/><feGaussianBlur in="cast-shape" stdDeviation="2.5" result="cast-soft"/><feFlood style="flood-color: rgb(var(--k-sh) / calc(0.22 * var(--k-sh-a)))"/><feComposite in2="cast-soft" operator="in" result="cast-fill"/><feComposite in="cast-fill" in2="SourceAlpha" operator="out" result="cast"/><feOffset in="SourceAlpha" dx="-5" dy="-5" result="lift-shape"/><feComposite in="SourceAlpha" in2="lift-shape" operator="out" result="far-edge"/><feGaussianBlur in="far-edge" stdDeviation="1.5" result="far-soft"/><feFlood style="flood-color: rgb(var(--k-sh) / calc(0.08 * var(--k-sh-a)))"/><feComposite in2="far-soft" operator="in" result="far-fill"/><feComposite in="far-fill" in2="SourceAlpha" operator="in" result="far"/><feMerge><feMergeNode in="cast"/><feMergeNode in="SourceGraphic"/><feMergeNode in="far"/><feMergeNode in="highlight"/></feMerge></filter></svg>
+    <button type="button" class="key group w-[min(60vmin,280px)] depth-deep" aria-pressed="false" aria-label="Play" data-key>
+      <svg class="w-[76%] group-aria-pressed:hidden" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path class="deboss" transform="translate(14.1 4)" d="M320-258v-450q0-14 9-22t21-8q4 0 8 1t8 3l354 226q7 5 10.5 11t3.5 14q0 8-3.5 14T720-458L366-232q-4 2-8 3t-8 1q-12 0-21-8t-9-22Z"/></svg>
+      <svg class="w-[69%] hidden group-aria-pressed:block" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path class="emboss" d="M615-200q-24.75 0-42.37-17.63Q555-235.25 555-260v-440q0-24.75 17.63-42.38Q590.25-760 615-760h55q24.75 0 42.38 17.62Q730-724.75 730-700v440q0 24.75-17.62 42.37Q694.75-200 670-200h-55Zm-325 0q-24.75 0-42.37-17.63Q230-235.25 230-260v-440q0-24.75 17.63-42.38Q265.25-760 290-760h55q24.75 0 42.38 17.62Q405-724.75 405-700v440q0 24.75-17.62 42.37Q369.75-200 345-200h-55Z"/></svg>
+    </button>
+
+    <div class="grid justify-items-center gap-3 min-h-[92px]">
+      <div class="lcd flex items-center gap-3 px-4 py-2.5" role="timer" aria-labelledby="sleep-timer-label" data-lcd hidden>
+        <span id="sleep-timer-label" class="text-[11px] font-semibold leading-none tracking-[0.12em] uppercase text-lcd-dim">Sleep timer</span>
+        <span class="text-[22px] font-semibold leading-none tabular-nums" data-countdown></span>
+      </div>
+      <p class="text-sm text-ink-2 text-center min-h-[1.5em] max-w-[36ch]" role="status" data-status></p>
+    </div>
+  </div>
+
+  <div class="h-8" aria-hidden="true"></div>
+
+  <div class="hint-bar fixed inset-x-0 bottom-0 flex justify-center pointer-events-none px-4 pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+    <a class="hint btn btn-quiet btn-sm pointer-events-auto" href="#android" data-hint data-section="player">
+      <span class="grid">
+        <span class="hint-face col-start-1 row-start-1 inline-flex items-center justify-center gap-2" data-face="to-android">
+          Android app
+          <svg class="size-5!" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M450-274v-496q0-13 8.5-21.5T480-800q13 0 21.5 8.5T510-770v496l227-227q9-9 21-9t21 9q9 9 9 21t-9 21L501-181q-5 5-10 7t-11 2q-6 0-11-2t-10-7L181-459q-9-9-9-21t9-21q9-9 21-9t21 9l227 227Z"/></svg>
+        </span>
+        <span class="hint-face col-start-1 row-start-1 inline-flex items-center justify-center gap-2" data-face="to-player" aria-hidden="true" inert>
+          Web app
+          <svg class="size-5!" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M450-686 223-459q-9 9-21 9t-21-9q-9-9-9-21t9-21l278-278q5-5 10-7t11-2q6 0 11 2t10 7l278 278q9 9 9 21t-9 21q-9 9-21 9t-21-9L510-686v496q0 13-8.5 21.5T480-160q-13 0-21.5-8.5T450-190v-496Z"/></svg>
+        </span>
+      </span>
+    </a>
+  </div>
+</div>

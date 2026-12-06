@@ -28,14 +28,12 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -57,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import io.github.thomasguillot.whitenoise.R
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -119,7 +118,7 @@ fun <T> PlastcStepper(
             horizontalArrangement = Arrangement.spacedBy(Gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StepKey(Minus, decreaseDescription, enabled = index > 0) { onSelect(options[index - 1]) }
+            StepKey(ImageVector.vectorResource(R.drawable.ic_remove), decreaseDescription, enabled = index > 0) { onSelect(options[index - 1]) }
             Box(
                 Modifier
                     .weight(1f)
@@ -144,7 +143,7 @@ fun <T> PlastcStepper(
             ) {
                 Text(tightSpaces(text), style = StepValue, color = colors.lcdInk, maxLines = 1, softWrap = false)
             }
-            StepKey(Plus, increaseDescription, enabled = index < last) { onSelect(options[index + 1]) }
+            StepKey(ImageVector.vectorResource(R.drawable.ic_add), increaseDescription, enabled = index < last) { onSelect(options[index + 1]) }
         }
     }
 }
@@ -208,7 +207,7 @@ private fun StepKey(glyph: ImageVector, description: String, enabled: Boolean, o
                 .dashedRing(colors.inkOff.copy(alpha = 0.6f)) { 1f - body },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(glyph, contentDescription = null, tint = ink, modifier = Modifier.size(17.dp))
+            Icon(glyph, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -227,20 +226,3 @@ private fun Modifier.dashedRing(color: Color, alpha: () -> Float): Modifier = dr
         drawContent()
     }
 }
-
-private val Minus: ImageVector = stepGlyph("Minus", plus = false)
-private val Plus: ImageVector = stepGlyph("Plus", plus = true)
-
-private fun stepGlyph(name: String, plus: Boolean): ImageVector = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).path(
-    fill = null,
-    stroke = SolidColor(Color.Black),
-    strokeLineWidth = 1.8f,
-    strokeLineCap = StrokeCap.Round,
-) {
-    moveTo(6f, 12f)
-    lineTo(18f, 12f)
-    if (plus) {
-        moveTo(12f, 6f)
-        lineTo(12f, 18f)
-    }
-}.build()

@@ -47,7 +47,7 @@ fun QuietIconButton(icon: ImageVector, contentDescription: String, onClick: () -
                 .blend(CircleShape, 1f, faces) { press.value },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = contentDescription, tint = colors.ink2, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = contentDescription, tint = colors.ink2, modifier = Modifier.size(24.dp))
         }
     }
 }

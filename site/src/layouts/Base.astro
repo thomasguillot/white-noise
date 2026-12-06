@@ -1,0 +1,60 @@
+---
+import '../styles/app.css';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = 'A one-button noise player for sleep. Brown, pink, white or fan noise, with a sleep timer that fades out.',
+} = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#dcd8cf" />
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        var meta = document.querySelector('meta[name=theme-color]');
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        var housing = { light: '#dcd8cf', dark: '#2b2a27' };
+        function pref() {
+          try {
+            var v = localStorage.getItem('wn:appearance');
+            return v === 'light' || v === 'dark' ? v : 'system';
+          } catch (e) {
+            return 'system';
+          }
+        }
+        function apply() {
+          var p = pref();
+          var theme = p === 'system' ? (mq.matches ? 'dark' : 'light') : p;
+          root.setAttribute('data-theme', theme);
+          if (meta) meta.setAttribute('content', housing[theme]);
+        }
+        apply();
+        mq.addEventListener('change', function () {
+          if (pref() === 'system') apply();
+        });
+        window.addEventListener('wn:appearance', apply);
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen">
+    <slot />
+  </body>
+</html>
