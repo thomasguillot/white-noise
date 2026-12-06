@@ -176,8 +176,12 @@ export function createEngine(deps: EngineDeps): Engine {
     master.gain.setValueAtTime(master.gain.value, t);
     master.gain.linearRampToValueAtTime(0, t + FADE_OUT_S);
     set({ playing: false, end: null });
-    staleVoice = voice;
-    voice = null;
+    if (voice) {
+      stopVoice(staleVoice);
+      staleVoice = voice;
+      voice = null;
+    }
+    clearTimeout(suspendTimer);
     suspendTimer = setTimeout(() => {
       stopVoice(staleVoice);
       staleVoice = null;

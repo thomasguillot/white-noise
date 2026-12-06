@@ -26,7 +26,8 @@ class FakeContext {
   createGain() { const g = new FakeGain(); this.gains.push(g); return g; }
   createBufferSource() { const s = new FakeSource(); this.sources.push(s); return s; }
   decodeAudioData = vi.fn((_: ArrayBuffer) =>
-    Promise.resolve({ length: 1_440_000, sampleRate: 48_000, duration: 30 }));
+    Promise.resolve({ length: 1_440_000, sampleRate: 48_000, duration: 30, id: ++this.decoded }));
+  decoded = 0;
 }
 
 function setup(fetchLoop?: (s: Sound) => Promise<ArrayBuffer>) {
@@ -174,16 +175,31 @@ describe('engine', () => {
     expect(ctx.sources[1].stop).not.toHaveBeenCalled();
   });
 
+  it('does not leak a source on a double pause then play', async () => {
+    const { ctx, engine } = setup();
+    await engine.play('brown', null);
+    engine.pause();
+    engine.pause();
+    await engine.play('brown', null);
+    expect(ctx.sources[0].stop).toHaveBeenCalled();
+    expect(ctx.sources).toHaveLength(2);
+    expect(ctx.sources[1].stop).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1000);
+    expect(ctx.sources[1].stop).not.toHaveBeenCalled();
+  });
+
   it('plays the latest sound when it changes during the initial load', async () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => { release = r; });
-    const { ctx, engine } = setup(async () => { await gate; return new ArrayBuffer(8); });
+    const { ctx, engine, fetch } = setup(async () => { await gate; return new ArrayBuffer(8); });
     const p = engine.play('brown', null);
     engine.setSound('pink');
     release();
     await p;
     const buffers = ctx.decodeAudioData.mock.calls.length;
     expect(buffers).toBe(2);
+    expect(fetch).toHaveBeenLastCalledWith('pink');
+    expect((ctx.sources[0].buffer as { id: number }).id).toBe(2);
     expect(ctx.sources).toHaveLength(1);
     expect(engine.state.playing).toBe(true);
   });
