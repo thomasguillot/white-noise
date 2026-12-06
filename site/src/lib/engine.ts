@@ -1,4 +1,4 @@
-import { endAt, fadeStartAt } from './timer';
+import { endAt, fadeCurve, fadeMs, fadeStartAt } from './timer';
 import type { Sound, TimerMinutes } from './settings';
 
 export const LOAD_ERROR = 'Couldn’t load the sound. Check your connection and try again.';
@@ -8,6 +8,7 @@ const ENCODER_DELAY_S = 3072 / 48_000;
 const FADE_IN_S = 2;
 const FADE_OUT_S = 0.4;
 const DIP_S = 0.4;
+const TIMER_FADE_STEPS = 64;
 
 export interface EngineState {
   playing: boolean;
@@ -105,9 +106,14 @@ export function createEngine(deps: EngineDeps): Engine {
     if (end === null) return;
     const now = deps.now();
     if (ctx && master) {
-      const c = ctx.currentTime;
-      master.gain.setValueAtTime(1, c + (fadeStartAt(end) - now) / 1000);
-      master.gain.linearRampToValueAtTime(0, c + (end - now) / 1000);
+      const start = ctx.currentTime + (fadeStartAt(end, minutes) - now) / 1000;
+      const duration = fadeMs(minutes) / 1000;
+      const param = master.gain;
+      param.setValueAtTime(1, start);
+      // Segments, not setValueCurveAtTime: Firefox rejects events inside a curve, so Off mid-fade would throw.
+      fadeCurve(TIMER_FADE_STEPS).forEach((gain, i) => {
+        if (i > 0) param.linearRampToValueAtTime(gain, start + (duration * i) / TIMER_FADE_STEPS);
+      });
     }
     endTimer = setTimeout(() => finish(), Math.max(0, end - now));
   }

@@ -1,5 +1,6 @@
 package io.github.thomasguillot.whitenoise.timer
 
+import io.github.thomasguillot.whitenoise.settings.SleepTimer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,13 +29,13 @@ class TimerChainTest {
     fun aLateArrivalHoldsAndCoversTheFade() {
         val next = TimerChain.next(5 * minute, 4 * minute)
         assertTrue(next is TimerChain.Next.Hold)
-        assertTrue((next as TimerChain.Next.Hold).wakeLockMs >= TimerPolicy.FADE_MS)
+        assertTrue((next as TimerChain.Next.Hold).wakeLockMs >= TimerPolicy.fadeMs(SleepTimer.HOUR_12))
     }
 
     @Test
     fun theChainFromTwelveHoursKeepsAlarmsTenMinutesApartAndBeforeTheFade() {
         for (lateness in listOf(0.0, 0.5, 0.75)) {
-            val fadeStart = 12 * hour - TimerPolicy.FADE_MS
+            val fadeStart = TimerPolicy.fadeStartAt(12 * hour, SleepTimer.HOUR_12)
             var now = 0L
             var alarms = 0
             while (true) {

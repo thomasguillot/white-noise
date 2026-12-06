@@ -1,32 +1,53 @@
 import { describe, expect, it } from 'vitest';
-import { FADE_MS, endAt, fadeStartAt, formatCountdown, volumeAt } from '../src/lib/timer';
+import { endAt, fadeCurve, fadeMs, fadeStartAt, formatCountdown, volumeAt } from '../src/lib/timer';
 
 describe('timer policy', () => {
   it('computes the end from minutes, or null for Off', () => {
     expect(endAt(1_000, 30)).toBe(1_801_000);
     expect(endAt(1_000, null)).toBeNull();
   });
-  it('starts fading 60 s before the end', () => {
-    expect(FADE_MS).toBe(60_000);
-    expect(fadeStartAt(901_000)).toBe(841_000);
+  it('scales the fade with the timer, up to 30 s', () => {
+    expect(fadeMs(30)).toBe(15_000);
+    expect(fadeMs(60)).toBe(30_000);
+    expect(fadeMs(720)).toBe(30_000);
+    expect(fadeMs(null)).toBe(0);
   });
-  it('fades linearly over the final minute', () => {
-    expect(volumeAt(0, 901_000)).toBe(1);
-    expect(volumeAt(841_000, 901_000)).toBe(1);
-    expect(volumeAt(871_000, 901_000)).toBe(0.5);
-    expect(volumeAt(901_000, 901_000)).toBe(0);
-    expect(volumeAt(950_000, 901_000)).toBe(0);
+  it('starts fading one fade length before the end', () => {
+    expect(fadeStartAt(901_000, 30)).toBe(886_000);
+    expect(fadeStartAt(901_000, 720)).toBe(871_000);
+  });
+  it('fades along (1 − p)³', () => {
+    expect(volumeAt(0, 901_000, 30)).toBe(1);
+    expect(volumeAt(886_000, 901_000, 30)).toBe(1);
+    expect(volumeAt(893_500, 901_000, 30)).toBe(0.125);
+    expect(volumeAt(891_000, 901_000, 30)).toBeCloseTo(8 / 27, 10);
+    expect(volumeAt(901_000, 901_000, 30)).toBe(0);
+    expect(volumeAt(950_000, 901_000, 30)).toBe(0);
+    expect(volumeAt(886_000, 901_000, 60)).toBe(0.125);
   });
   it('is full volume with no timer', () => {
-    expect(volumeAt(123, null)).toBe(1);
+    expect(volumeAt(123, null, null)).toBe(1);
   });
   it('pause then play is a fresh full-length timer', () => {
     expect(endAt(5_000_000, 30)).toBe(6_800_000);
   });
   it('restores full volume when changed during the fade', () => {
-    const now = 871_000;
-    expect(volumeAt(now, null)).toBe(1);
-    expect(volumeAt(now, endAt(now, 30))).toBe(1);
+    const now = 893_500;
+    expect(volumeAt(now, 901_000, 30)).toBe(0.125);
+    expect(volumeAt(now, endAt(now, null), null)).toBe(1);
+    expect(volumeAt(now, endAt(now, 30), 30)).toBe(1);
+    expect(volumeAt(now, endAt(now, 60), 60)).toBe(1);
+  });
+});
+
+describe('fadeCurve', () => {
+  it('samples the fade from 1 down to exactly 0', () => {
+    const curve = fadeCurve(64);
+    expect(curve).toHaveLength(65);
+    expect(curve[0]).toBe(1);
+    expect(curve[32]).toBe(0.125);
+    expect(curve[64]).toBe(0);
+    for (let i = 1; i < curve.length; i++) expect(curve[i]).toBeLessThan(curve[i - 1]);
   });
 });
 
