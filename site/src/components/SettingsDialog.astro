@@ -38,12 +38,12 @@ const groups = [
       <div>
         <p class="label" id="timer-label">Timer</p>
         <div class="flex items-center gap-3" data-timer-stepper>
-          <button type="button" class="btn btn-icon" aria-label="Shorter timer" aria-controls="timer-value" data-timer-step="-1">
+          <button type="button" class="btn btn-icon" aria-label="Shorter timer" aria-controls="timer-value" aria-disabled="true" data-timer-step="-1">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>
           </button>
           <div
             id="timer-value"
-            class="lcd flex-1 h-10 flex items-center justify-center text-[17px] font-semibold leading-none whitespace-nowrap select-none"
+            class="lcd flex-1 h-10 flex items-center justify-center text-[17px] font-semibold leading-none whitespace-nowrap select-none [word-spacing:-0.3em]"
             role="spinbutton"
             tabindex="0"
             aria-labelledby="timer-label"

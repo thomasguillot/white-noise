@@ -224,7 +224,8 @@ function renderTimer() {
   timerValue.setAttribute('aria-valuenow', String(index));
   timerValue.setAttribute('aria-valuetext', label);
   for (const button of timerSteps) {
-    button.disabled = button.dataset.timerStep === '1' ? index === TIMERS.length - 1 : index === 0;
+    const atEnd = button.dataset.timerStep === '1' ? index === TIMERS.length - 1 : index === 0;
+    button.setAttribute('aria-disabled', String(atEnd));
   }
 }
 
@@ -241,6 +242,7 @@ for (const button of timerSteps) {
 }
 
 timerValue.addEventListener('keydown', (event) => {
+  if (event.altKey || event.metaKey || event.ctrlKey) return;
   const target =
     event.key === 'ArrowUp' || event.key === 'ArrowRight' ? stepTimer(settings.timer, 1)
     : event.key === 'ArrowDown' || event.key === 'ArrowLeft' ? stepTimer(settings.timer, -1)

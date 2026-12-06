@@ -3,7 +3,7 @@ import { FADE_MS, endAt, fadeStartAt, formatCountdown, volumeAt } from '../src/l
 
 describe('timer policy', () => {
   it('computes the end from minutes, or null for Off', () => {
-    expect(endAt(1_000, 15)).toBe(901_000);
+    expect(endAt(1_000, 30)).toBe(1_801_000);
     expect(endAt(1_000, null)).toBeNull();
   });
   it('starts fading 60 s before the end', () => {
@@ -21,7 +21,7 @@ describe('timer policy', () => {
     expect(volumeAt(123, null)).toBe(1);
   });
   it('pause then play is a fresh full-length timer', () => {
-    expect(endAt(5_000_000, 15)).toBe(5_900_000);
+    expect(endAt(5_000_000, 30)).toBe(6_800_000);
   });
   it('restores full volume when changed during the fade', () => {
     const now = 871_000;

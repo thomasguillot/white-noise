@@ -87,8 +87,8 @@ describe('engine', () => {
 
   it('sets the end from the timer', async () => {
     const { engine } = setup();
-    await engine.play('pink', 15);
-    expect(engine.state.end).toBe(1_000_000 + 900_000);
+    await engine.play('pink', 30);
+    expect(engine.state.end).toBe(1_000_000 + 1_800_000);
   });
 
   it('caches decoded buffers per sound', async () => {
@@ -122,17 +122,17 @@ describe('engine', () => {
   it('schedules the final-minute fade on the audio clock', async () => {
     const { ctx, engine } = setup();
     ctx.currentTime = 10;
-    await engine.play('brown', 15);
+    await engine.play('brown', 30);
     const master = ctx.gains[0].gain;
-    expect(master.calls).toContainEqual(['set', 1, 850]);
-    expect(master.calls).toContainEqual(['ramp', 0, 910]);
+    expect(master.calls).toContainEqual(['set', 1, 1750]);
+    expect(master.calls).toContainEqual(['ramp', 0, 1810]);
   });
 
   it('keeps the fade-in when the timer changes during it', async () => {
     const { ctx, engine } = setup();
-    await engine.play('brown', 15);
+    await engine.play('brown', 30);
     ctx.currentTime = 1;
-    engine.setTimer(30);
+    engine.setTimer(60);
     const master = ctx.gains[0].gain;
     expect(master.calls.some((c) => c[0] === 'ramp' && c[1] === 1 && c[2] === 2)).toBe(true);
     expect(master.calls.some((c) => c[0] === 'ramp' && c[1] === 1 && c[2] < 2)).toBe(false);
@@ -140,9 +140,9 @@ describe('engine', () => {
 
   it('stops after the timer ends', async () => {
     const { ctx, engine, advance } = setup();
-    await engine.play('brown', 15);
-    vi.advanceTimersByTime(900_000);
-    advance(900_000);
+    await engine.play('brown', 30);
+    vi.advanceTimersByTime(1_800_000);
+    advance(1_800_000);
     advance(60_000);
     expect(engine.state.playing).toBe(false);
     expect(engine.state.end).toBeNull();
@@ -151,9 +151,9 @@ describe('engine', () => {
 
   it('restarts the timer from now, and Off restores full volume mid-fade', async () => {
     const { ctx, engine, advance } = setup();
-    await engine.play('brown', 15);
-    vi.advanceTimersByTime(870_000);
-    advance(870_000);
+    await engine.play('brown', 30);
+    vi.advanceTimersByTime(1_770_000);
+    advance(1_770_000);
     const master = ctx.gains[0].gain;
     engine.setTimer(null);
     expect(engine.state.end).toBeNull();
@@ -161,8 +161,8 @@ describe('engine', () => {
     expect(master.calls.at(-1)?.slice(0, 2)).toEqual(['ramp', 1]);
     vi.advanceTimersByTime(3_600_000);
     expect(engine.state.playing).toBe(true);
-    engine.setTimer(30);
-    expect(engine.state.end).toBe(1_000_000 + 870_000 + 1_800_000);
+    engine.setTimer(60);
+    expect(engine.state.end).toBe(1_000_000 + 1_770_000 + 3_600_000);
   });
 
   it('does not leak a source on pause then immediate play', async () => {
@@ -206,7 +206,7 @@ describe('engine', () => {
 
   it('pause cancels the timer', async () => {
     const { engine } = setup();
-    await engine.play('brown', 15);
+    await engine.play('brown', 30);
     engine.pause();
     expect(engine.state.end).toBeNull();
     vi.advanceTimersByTime(1_000_000);
