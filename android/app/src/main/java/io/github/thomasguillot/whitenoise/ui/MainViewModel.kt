@@ -23,7 +23,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -48,6 +50,9 @@ class MainViewModel(
     private val settings: StateFlow<Settings> = repository.settings
         .onEach { loaded = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Settings())
+
+    /** Stored appearance values only; never the default held before DataStore has answered. */
+    val appearance: Flow<Appearance> = repository.settings.map { it.appearance }.distinctUntilChanged()
 
     private val countdown: Flow<String?> = timerEnd.flatMapLatest { end ->
         if (end == null) flowOf(null) else ticks(end)

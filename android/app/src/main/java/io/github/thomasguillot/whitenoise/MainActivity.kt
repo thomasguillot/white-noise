@@ -2,6 +2,7 @@ package io.github.thomasguillot.whitenoise
 
 import android.content.ComponentName
 import android.graphics.Color
+import androidx.core.graphics.drawable.toDrawable
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
@@ -13,6 +14,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
@@ -25,6 +27,7 @@ import io.github.thomasguillot.whitenoise.playback.PlaybackStatus
 import io.github.thomasguillot.whitenoise.settings.Appearance
 import io.github.thomasguillot.whitenoise.ui.MainViewModel
 import io.github.thomasguillot.whitenoise.ui.NoiseScreen
+import io.github.thomasguillot.whitenoise.ui.applyApplicationNightMode
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcColors
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcTheme
 
@@ -46,7 +49,12 @@ class MainActivity : ComponentActivity() {
                 Appearance.LIGHT -> false
                 Appearance.DARK -> true
             }
+            LaunchedEffect(Unit) {
+                viewModel.appearance.collect { applyApplicationNightMode(this@MainActivity, it) }
+            }
             DisposableEffect(dark) {
+                val housing = if (dark) PlastcColors.Dark.housing else PlastcColors.Light.housing
+                window.setBackgroundDrawable(housing.toArgb().toDrawable())
                 enableEdgeToEdge(
                     statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
                     navigationBarStyle = SystemBarStyle.auto(LightScrim, DarkScrim) { dark },
