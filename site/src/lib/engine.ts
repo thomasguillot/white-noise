@@ -47,7 +47,7 @@ export function createEngine(deps: EngineDeps): Engine {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
   let voice: Voice | null = null;
-  let sound: Sound = 'brown';
+  let sound: Sound = 'white';
   let state: EngineState = { playing: false, end: null, error: null };
   let token = 0;
   let fadeInEnd = 0;

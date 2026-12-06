@@ -85,11 +85,11 @@ class MainViewModelTest {
     fun choicesAreStored() = runTest(dispatcher) {
         val viewModel = viewModel()
 
-        viewModel.setSound(Sound.FAN)
+        viewModel.setSound(Sound.BROWN)
         viewModel.setAppearance(Appearance.DARK)
         advanceUntilIdle()
 
-        assertEquals(Sound.FAN, viewModel.state.value.settings.sound)
+        assertEquals(Sound.BROWN, viewModel.state.value.settings.sound)
         assertEquals(Appearance.DARK, viewModel.state.value.settings.appearance)
     }
 
@@ -97,10 +97,10 @@ class MainViewModelTest {
     fun aFailedWriteLeavesTheScreenAsItWas() = runTest(dispatcher) {
         val viewModel = viewModel(FakeStore(failWrites = true))
 
-        viewModel.setSound(Sound.FAN)
+        viewModel.setSound(Sound.BROWN)
         advanceUntilIdle()
 
-        assertEquals(Sound.BROWN, viewModel.state.value.settings.sound)
+        assertEquals(Sound.WHITE, viewModel.state.value.settings.sound)
     }
 
     private class FakeStore(private val failWrites: Boolean = false) : DataStore<Preferences> {

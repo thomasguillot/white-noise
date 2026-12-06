@@ -98,11 +98,11 @@ class PlayerFactoryTest {
 
     @Test
     fun mediaItemPointsAtTheRawLoop() {
-        val item = PlayerFactory.mediaItemFor(context, Sound.FAN)
+        val item = PlayerFactory.mediaItemFor(context, Sound.BROWN)
 
-        assertTrue(item.localConfiguration!!.uri.toString().endsWith("/raw/fan"))
+        assertTrue(item.localConfiguration!!.uri.toString().endsWith("/raw/brown"))
         assertEquals("android.resource", item.localConfiguration!!.uri.scheme)
         assertEquals("White Noise", item.mediaMetadata.title.toString())
-        assertEquals("Fan", item.mediaMetadata.artist.toString())
+        assertEquals("Brown", item.mediaMetadata.artist.toString())
     }
 }

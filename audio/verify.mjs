@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,7 +7,7 @@ const EXPECTED_SAMPLES = 1440000;
 const CHANNELS = 2;
 const MAX_TRUE_PEAK = -1;
 const MAX_BYTES = 600 * 1024;
-const KEYS = ['brown', 'pink', 'white', 'fan'];
+const KEYS = ['white', 'pink', 'brown'];
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'loops');
 
 function ffmpeg(args, encoding) {
@@ -43,6 +43,11 @@ function seamRatio(pcm, samples) {
 }
 
 let failed = false;
+const extra = readdirSync(dir).filter((f) => f.endsWith('.m4a') && !KEYS.includes(f.slice(0, -4)));
+if (extra.length) {
+  console.log(`FAIL unexpected loops: ${extra.join(', ')}`);
+  failed = true;
+}
 for (const key of KEYS) {
   const path = join(dir, `${key}.m4a`);
   const pcm = decode(path);

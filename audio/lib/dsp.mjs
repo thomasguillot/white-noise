@@ -46,12 +46,6 @@ export function biquad(type, freq, q, gainDb, sampleRate) {
   if (type === 'lowpass') {
     b0 = (1 - cos) / 2; b1 = 1 - cos; b2 = b0;
     a0 = 1 + alpha; a1 = -2 * cos; a2 = 1 - alpha;
-  } else if (type === 'highpass') {
-    b0 = (1 + cos) / 2; b1 = -(1 + cos); b2 = b0;
-    a0 = 1 + alpha; a1 = -2 * cos; a2 = 1 - alpha;
-  } else if (type === 'peaking') {
-    b0 = 1 + alpha * A; b1 = -2 * cos; b2 = 1 - alpha * A;
-    a0 = 1 + alpha / A; a1 = -2 * cos; a2 = 1 - alpha / A;
   } else {
     throw new Error(`Unknown biquad type: ${type}`);
   }

@@ -1,6 +1,6 @@
 White Noise plays a steady sound to help you fall asleep, with one big button to start and stop it.
 
-Pick one of four sounds: Brown (deep), Pink (soft), White (bright) or Fan. The sound loops without a gap.
+Pick one of three sounds: White (bright), Pink (soft) or Brown (deep). The sound loops without a gap.
 
 Set a sleep timer: Off, 30 min, 1 h, 2 h, 4 h, 8 h or 12 h. At the end, the sound fades out and stops. The timer only runs while the sound is playing.
 

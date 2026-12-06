@@ -33,7 +33,7 @@ class MetadataTest {
     @Test
     fun fullDescriptionCoversTheApp() {
         val full = text("full_description.txt")
-        for (word in listOf("Brown", "Pink", "White", "Fan", "System", "Light", "Dark", "12 h", "MIT")) {
+        for (word in listOf("White", "Pink", "Brown", "System", "Light", "Dark", "12 h", "MIT")) {
             assertTrue("full description is missing $word", full.contains(word))
         }
         assertFalse("no em dashes", full.contains('—'))

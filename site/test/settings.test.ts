@@ -23,8 +23,8 @@ const blocked = {
 
 describe('options', () => {
   it('lists sounds and timers in order with labels', () => {
-    expect(SOUNDS.map((s) => s.key)).toEqual(['brown', 'pink', 'white', 'fan']);
-    expect(SOUNDS.map((s) => s.label)).toEqual(['Brown', 'Pink', 'White', 'Fan']);
+    expect(SOUNDS.map((s) => s.key)).toEqual(['white', 'pink', 'brown']);
+    expect(SOUNDS.map((s) => s.label)).toEqual(['White', 'Pink', 'Brown']);
     expect(TIMERS.map((t) => t.minutes)).toEqual([null, 30, 60, 120, 240, 480, 720]);
     expect(TIMERS.map((t) => t.label)).toEqual(['Off', '30 min', '1 h', '2 h', '4 h', '8 h', '12 h']);
   });
@@ -42,15 +42,19 @@ describe('stepTimer', () => {
 });
 
 describe('loadSettings', () => {
-  it('defaults to brown and Off', () => {
-    expect(loadSettings(null)).toEqual({ sound: 'brown', timer: null });
-    expect(loadSettings(memory())).toEqual({ sound: 'brown', timer: null });
+  it('defaults to white and Off', () => {
+    expect(loadSettings(null)).toEqual({ sound: 'white', timer: null });
+    expect(loadSettings(memory())).toEqual({ sound: 'white', timer: null });
+  });
+  it('reads a retired fan or unknown sound as white', () => {
+    expect(loadSettings(memory({ 'wn:sound': 'fan' })).sound).toBe('white');
+    expect(loadSettings(memory({ 'wn:sound': 'rain' })).sound).toBe('white');
   });
   it('round trips', () => {
     const s = memory();
-    saveSettings(s, { sound: 'fan', timer: 60 });
-    expect(s.data).toEqual({ 'wn:sound': 'fan', 'wn:timer': '60' });
-    expect(loadSettings(s)).toEqual({ sound: 'fan', timer: 60 });
+    saveSettings(s, { sound: 'brown', timer: 60 });
+    expect(s.data).toEqual({ 'wn:sound': 'brown', 'wn:timer': '60' });
+    expect(loadSettings(s)).toEqual({ sound: 'brown', timer: 60 });
   });
   it('saves a partial and Off', () => {
     const s = memory({ 'wn:sound': 'pink', 'wn:timer': '30' });
@@ -62,13 +66,13 @@ describe('loadSettings', () => {
   });
   it('tolerates garbage', () => {
     expect(loadSettings(memory({ 'wn:timer': '45', 'wn:sound': 'rain' }))).toEqual({
-      sound: 'brown',
+      sound: 'white',
       timer: null,
     });
     expect(loadSettings(memory({ 'wn:timer': 'abc' })).timer).toBeNull();
   });
   it('never throws on blocked storage', () => {
-    expect(loadSettings(blocked)).toEqual({ sound: 'brown', timer: null });
+    expect(loadSettings(blocked)).toEqual({ sound: 'white', timer: null });
     expect(() => saveSettings(blocked, { sound: 'pink' })).not.toThrow();
   });
 });

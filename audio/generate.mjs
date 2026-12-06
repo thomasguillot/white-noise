@@ -14,18 +14,9 @@ const CONTEXT = 2048;
 const PCM_INPUT = (path) => ['-f', 'f32le', '-ar', String(SAMPLE_RATE), '-ac', '2', '-i', path];
 
 const SOUNDS = {
-  brown: { seed: 1001, source: brownGen, chain: () => [biquad('lowpass', 3000, 0.707, 0, SAMPLE_RATE)] },
-  pink: { seed: 2002, source: pinkGen, chain: () => [biquad('lowpass', 6000, 0.707, 0, SAMPLE_RATE)] },
   white: { seed: 3003, source: whiteGen, chain: () => [] },
-  fan: {
-    seed: 4004,
-    source: brownGen,
-    chain: () => [
-      biquad('highpass', 60, 0.707, 0, SAMPLE_RATE),
-      biquad('lowpass', 900, 1.2, 0, SAMPLE_RATE),
-      biquad('peaking', 180, 3, 6, SAMPLE_RATE),
-    ],
-  },
+  pink: { seed: 2002, source: pinkGen, chain: () => [biquad('lowpass', 6000, 0.707, 0, SAMPLE_RATE)] },
+  brown: { seed: 1001, source: brownGen, chain: () => [biquad('lowpass', 3000, 0.707, 0, SAMPLE_RATE)] },
 };
 
 function renderChannel(sound, channel) {
