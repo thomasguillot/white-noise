@@ -1,0 +1,30 @@
+<div class="min-h-[100svh] grid grid-rows-[auto_1fr_auto] px-4 md:px-8 pt-[max(16px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]">
+  <header class="w-full max-w-[1016px] mx-auto flex items-center justify-between gap-4">
+    <h1 class="text-[15px] font-bold tracking-[-0.01em]">White Noise</h1>
+    <button type="button" class="btn btn-quiet btn-icon" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" data-open-settings>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+    </button>
+  </header>
+
+  <div class="grid content-center justify-items-center gap-8 py-10">
+    <button type="button" class="key group w-[min(60vmin,280px)] depth-deep" aria-pressed="false" aria-label="Play" data-key>
+      <svg class="w-[30%] translate-x-[5%] group-aria-pressed:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.2v13.6a1.2 1.2 0 0 0 1.82 1.03l11.1-6.8a1.2 1.2 0 0 0 0-2.06L8.82 4.17A1.2 1.2 0 0 0 7 5.2z"/></svg>
+      <svg class="w-[30%] hidden group-aria-pressed:block" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="4.5" width="4.6" height="15" rx="1.3"/><rect x="13.9" y="4.5" width="4.6" height="15" rx="1.3"/></svg>
+    </button>
+
+    <div class="grid justify-items-center gap-3 min-h-[92px]">
+      <div class="lcd flex items-baseline gap-3 px-4 py-2.5" role="timer" aria-labelledby="sleep-timer-label" data-lcd hidden>
+        <span id="sleep-timer-label" class="text-[11px] font-semibold tracking-[0.12em] uppercase text-lcd-dim">Sleep timer</span>
+        <span class="text-[22px] font-semibold leading-none tabular-nums" data-countdown></span>
+      </div>
+      <p class="text-sm text-ink-2 text-center min-h-[1.5em] max-w-[36ch]" role="status" data-status></p>
+    </div>
+  </div>
+
+  <div class="flex justify-center">
+    <a class="btn btn-quiet btn-sm" href="#android">
+      Android app
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+    </a>
+  </div>
+</div>

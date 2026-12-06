@@ -23,3 +23,10 @@ export function writeAppearance(storage: Storage | null, appearance: Appearance)
     storage?.setItem(APPEARANCE_KEY, appearance);
   } catch {}
 }
+
+export const APPEARANCE_EVENT = 'wn:appearance';
+
+export function setAppearance(storage: Storage | null, appearance: Appearance, target: EventTarget): void {
+  writeAppearance(storage, appearance);
+  target.dispatchEvent(new Event(APPEARANCE_EVENT));
+}

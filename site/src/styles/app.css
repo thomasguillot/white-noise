@@ -8,3 +8,17 @@
   --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
+
+.seg > [role="radio"][aria-checked="true"] {
+  color: var(--k-ink);
+  background: var(--k-cast);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--k-hl) / calc(0.85 * var(--k-hl-a))),
+    0 1px 1px rgb(var(--k-sh) / calc(0.14 * var(--k-sh-a))),
+    0 2px 5px -1px rgb(var(--k-sh) / calc(0.16 * var(--k-sh-a)));
+}
+
+@media (forced-colors: active) {
+  .seg > [role="radio"][aria-checked="true"] { forced-color-adjust: none; color: HighlightText; background: Highlight; box-shadow: none; }
+  .seg > [role="radio"][aria-checked="true"]:focus-visible { outline: 2px solid HighlightText; outline-offset: -4px; }
+}

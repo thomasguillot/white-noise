@@ -1,0 +1,55 @@
+---
+import { SOUNDS, TIMERS } from '../lib/settings';
+
+const groups = [
+  {
+    name: 'sound',
+    label: 'Sound',
+    hint: 'Brown is deep, pink is soft, white is bright.',
+    options: SOUNDS.map(({ key, label }) => ({ value: key, label })),
+  },
+  {
+    name: 'timer',
+    label: 'Timer',
+    hint: 'The noise fades out over the last minute, then stops.',
+    options: TIMERS.map(({ minutes, label }) => ({ value: minutes === null ? 'off' : String(minutes), label })),
+  },
+  {
+    name: 'appearance',
+    label: 'Appearance',
+    hint: '',
+    options: [
+      { value: 'system', label: 'System' },
+      { value: 'light', label: 'Light' },
+      { value: 'dark', label: 'Dark' },
+    ],
+  },
+];
+---
+<dialog class="dialog" id="settings" aria-labelledby="settings-title" closedby="any" data-settings>
+  <div class="flex items-center justify-between gap-4 -mt-1 -mr-2">
+    <h2 id="settings-title" class="text-lg font-bold tracking-[-0.01em]">Settings</h2>
+    <button type="button" class="btn btn-quiet btn-icon btn-sm" aria-label="Close" data-close-settings>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="grid gap-6 mt-5">
+    {groups.map(({ name, label, hint, options }) => (
+      <div>
+        <p class="label" id={`${name}-label`}>{label}</p>
+        <div
+          class="seg flex w-full *:flex-1! *:justify-center *:whitespace-nowrap *:px-2.5!"
+          role="radiogroup"
+          aria-labelledby={`${name}-label`}
+          aria-describedby={hint ? `${name}-hint` : undefined}
+          data-group={name}
+        >
+          {options.map(({ value, label: text }, i) => (
+            <button type="button" role="radio" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-value={value}>{text}</button>
+          ))}
+        </div>
+        {hint && <p class="hint" id={`${name}-hint`}>{hint}</p>}
+      </div>
+    ))}
+  </div>
+</dialog>

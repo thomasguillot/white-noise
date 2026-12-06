@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readAppearance, resolveTheme, writeAppearance } from '../src/lib/theme';
+import { readAppearance, resolveTheme, setAppearance, writeAppearance } from '../src/lib/theme';
 
 const store = (value: string | null) =>
   ({ getItem: () => value, setItem: () => {} }) as unknown as Storage;
@@ -36,5 +36,23 @@ describe('writeAppearance', () => {
     writeAppearance({ setItem: (k: string, v: string) => seen.push(k, v) } as unknown as Storage, 'light');
     expect(seen).toEqual(['wn:appearance', 'light']);
     expect(() => writeAppearance({ setItem: () => { throw new Error('full'); } } as unknown as Storage, 'dark')).not.toThrow();
+  });
+});
+
+describe('setAppearance', () => {
+  it('stores the choice, then tells the page to re-apply the theme', () => {
+    const order: string[] = [];
+    const storage = { setItem: (k: string, v: string) => order.push(`${k}=${v}`) } as unknown as Storage;
+    const target = new EventTarget();
+    target.addEventListener('wn:appearance', () => order.push('event'));
+    setAppearance(storage, 'dark', target);
+    expect(order).toEqual(['wn:appearance=dark', 'event']);
+  });
+  it('still dispatches when storage is blocked', () => {
+    const target = new EventTarget();
+    let fired = false;
+    target.addEventListener('wn:appearance', () => { fired = true; });
+    setAppearance({ setItem: () => { throw new Error('blocked'); } } as unknown as Storage, 'light', target);
+    expect(fired).toBe(true);
   });
 });
