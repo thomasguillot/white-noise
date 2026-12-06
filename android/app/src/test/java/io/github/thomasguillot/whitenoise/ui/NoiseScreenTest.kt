@@ -115,6 +115,14 @@ class NoiseScreenTest {
         assertEquals(listOf(Appearance.DARK), appearances)
     }
 
+    @Test
+    fun everyTimerOptionHasItsLabel() {
+        assertEquals(
+            listOf("Off", "30 min", "1 h", "2 h", "4 h", "8 h", "12 h"),
+            SleepTimer.entries.map { it.label() },
+        )
+    }
+
     private fun hasTextMatching(regex: Regex) = SemanticsMatcher("text matches $regex") { node ->
         val texts = node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text } +
             node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }

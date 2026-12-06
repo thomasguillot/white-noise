@@ -11,15 +11,20 @@ enum class Sound(val key: String, val label: String) {
     }
 }
 
-enum class SleepTimer(val minutes: Int?) {
-    OFF(null),
-    MIN_15(15),
-    MIN_30(30),
-    HOUR_1(60),
-    HOUR_2(120);
+enum class SleepTimer(val minutes: Int?, val key: String) {
+    OFF(null, "off"),
+    MIN_30(30, "30"),
+    HOUR_1(60, "60"),
+    HOUR_2(120, "120"),
+    HOUR_4(240, "240"),
+    HOUR_8(480, "480"),
+    HOUR_12(720, "720");
+
+    fun step(direction: Int): SleepTimer =
+        entries[(ordinal.toLong() + direction).coerceIn(0L, entries.lastIndex.toLong()).toInt()]
 
     companion object {
-        fun fromName(name: String?): SleepTimer = entries.firstOrNull { it.name == name } ?: OFF
+        fun fromKey(key: String?): SleepTimer = entries.firstOrNull { it.key == key } ?: OFF
     }
 }
 

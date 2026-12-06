@@ -82,12 +82,14 @@ private val Hint = TextStyle(fontFamily = PlastcType.Geist, fontSize = 13.sp, li
 
 private val Timers = SleepTimer.entries
 
-private fun SleepTimer.label(): String = when (this) {
+internal fun SleepTimer.label(): String = when (this) {
     SleepTimer.OFF -> "Off"
-    SleepTimer.MIN_15 -> "15 min"
     SleepTimer.MIN_30 -> "30 min"
     SleepTimer.HOUR_1 -> "1 h"
     SleepTimer.HOUR_2 -> "2 h"
+    SleepTimer.HOUR_4 -> "4 h"
+    SleepTimer.HOUR_8 -> "8 h"
+    SleepTimer.HOUR_12 -> "12 h"
 }
 
 private fun Appearance.label(): String = when (this) {

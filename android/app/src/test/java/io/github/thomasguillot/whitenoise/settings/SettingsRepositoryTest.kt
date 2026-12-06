@@ -63,7 +63,7 @@ class SettingsRepositoryTest {
     fun unknownStoredValuesFallBackToDefaults() = runBlocking {
         dataStore.edit {
             it[stringPreferencesKey("sound")] = "rain"
-            it[stringPreferencesKey("timer")] = "MIN_99"
+            it[stringPreferencesKey("timer")] = "99"
             it[stringPreferencesKey("appearance")] = "SEPIA"
         }
         assertEquals(Settings(), repository.settings.first())
@@ -72,8 +72,45 @@ class SettingsRepositoryTest {
     @Test
     fun enumLookupsHandleNull() {
         assertEquals(Sound.BROWN, Sound.fromKey(null))
-        assertEquals(SleepTimer.OFF, SleepTimer.fromName(null))
+        assertEquals(SleepTimer.OFF, SleepTimer.fromKey(null))
         assertEquals(Appearance.SYSTEM, Appearance.fromName(null))
+    }
+
+    @Test
+    fun timerIsStoredByKey() = runBlocking {
+        repository.setTimer(SleepTimer.HOUR_12)
+        assertEquals("720", dataStore.data.first()[stringPreferencesKey("timer")])
+        assertEquals(SleepTimer.HOUR_12, repository.settings.first().timer)
+    }
+
+    @Test
+    fun timerOptionsRunFromOffToTwelveHours() {
+        assertEquals(
+            listOf("OFF", "MIN_30", "HOUR_1", "HOUR_2", "HOUR_4", "HOUR_8", "HOUR_12"),
+            SleepTimer.entries.map { it.name },
+        )
+        assertEquals(listOf(null, 30, 60, 120, 240, 480, 720), SleepTimer.entries.map { it.minutes })
+        assertEquals(listOf("off", "30", "60", "120", "240", "480", "720"), SleepTimer.entries.map { it.key })
+        SleepTimer.entries.forEach { assertEquals(it, SleepTimer.fromKey(it.key)) }
+    }
+
+    @Test
+    fun retiredAndUnknownTimerKeysReadAsOff() {
+        assertEquals(SleepTimer.OFF, SleepTimer.fromKey("MIN_15"))
+        assertEquals(SleepTimer.OFF, SleepTimer.fromKey("15"))
+        assertEquals(SleepTimer.OFF, SleepTimer.fromKey("HOUR_1"))
+        assertEquals(SleepTimer.OFF, SleepTimer.fromKey("garbage"))
+    }
+
+    @Test
+    fun stepMovesOneOptionAndClampsAtBothEnds() {
+        assertEquals(SleepTimer.MIN_30, SleepTimer.OFF.step(1))
+        assertEquals(SleepTimer.HOUR_4, SleepTimer.HOUR_8.step(-1))
+        assertEquals(SleepTimer.OFF, SleepTimer.OFF.step(-1))
+        assertEquals(SleepTimer.HOUR_12, SleepTimer.HOUR_12.step(1))
+        assertEquals(SleepTimer.HOUR_12, SleepTimer.OFF.step(Int.MAX_VALUE))
+        assertEquals(SleepTimer.OFF, SleepTimer.HOUR_12.step(Int.MIN_VALUE))
+        assertEquals(SleepTimer.HOUR_2, SleepTimer.HOUR_2.step(0))
     }
 
     @Test

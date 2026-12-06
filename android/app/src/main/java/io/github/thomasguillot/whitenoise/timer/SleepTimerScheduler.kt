@@ -8,10 +8,10 @@ import android.content.Intent
 class SleepTimerScheduler(private val context: Context) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    fun schedule(endElapsed: Long) {
+    fun schedule(endElapsed: Long, atElapsed: Long) {
         alarmManager.setAndAllowWhileIdle(
             AlarmManager.ELAPSED_REALTIME_WAKEUP,
-            TimerPolicy.fadeStartAt(endElapsed),
+            atElapsed,
             pendingIntent(endElapsed),
         )
     }
@@ -21,7 +21,7 @@ class SleepTimerScheduler(private val context: Context) {
     }
 
     private fun pendingIntent(endElapsed: Long): PendingIntent {
-        val intent = Intent(ACTION_BEGIN_TIMER_FADE)
+        val intent = Intent(ACTION_TIMER_ALARM)
             .setClass(context, SleepTimerReceiver::class.java)
             .putExtra(EXTRA_END, endElapsed)
         return PendingIntent.getBroadcast(
@@ -33,7 +33,7 @@ class SleepTimerScheduler(private val context: Context) {
     }
 
     companion object {
-        const val ACTION_BEGIN_TIMER_FADE = "io.github.thomasguillot.whitenoise.BEGIN_TIMER_FADE"
+        const val ACTION_TIMER_ALARM = "io.github.thomasguillot.whitenoise.TIMER_ALARM"
         const val EXTRA_END = "end"
     }
 }

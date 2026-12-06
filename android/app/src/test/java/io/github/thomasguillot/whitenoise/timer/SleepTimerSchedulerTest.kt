@@ -35,28 +35,28 @@ class SleepTimerSchedulerTest {
     }
 
     @Test
-    fun schedulesDozeSafeAlarmAtFadeStart() {
-        scheduler.schedule(901_000L)
+    fun aChainAlarmIsDozeSafeAndFiresAtTheGivenTime() {
+        scheduler.schedule(endElapsed = 43_201_000L, atElapsed = 21_571_000L)
 
         val alarm = shadowOf(alarmManager).peekNextScheduledAlarm()!!
         assertEquals(AlarmManager.ELAPSED_REALTIME_WAKEUP, alarm.getType())
-        assertEquals(841_000L, alarm.triggerAtMs)
+        assertEquals(21_571_000L, alarm.triggerAtMs)
         assertTrue(alarm.isAllowWhileIdle)
     }
 
     @Test
     fun alarmBroadcastsExplicitIntentWithEnd() {
-        scheduler.schedule(901_000L)
+        scheduler.schedule(endElapsed = 43_201_000L, atElapsed = 21_571_000L)
 
         val intent = fireNextAlarm()
-        assertEquals("io.github.thomasguillot.whitenoise.BEGIN_TIMER_FADE", intent.action)
+        assertEquals("io.github.thomasguillot.whitenoise.TIMER_ALARM", intent.action)
         assertEquals(ComponentName(context, SleepTimerReceiver::class.java), intent.component)
-        assertEquals(901_000L, intent.getLongExtra("end", -1L))
+        assertEquals(43_201_000L, intent.getLongExtra("end", -1L))
     }
 
     @Test
     fun cancelLeavesNoAlarm() {
-        scheduler.schedule(901_000L)
+        scheduler.schedule(endElapsed = 1_801_000L, atElapsed = 871_000L)
         scheduler.cancel()
 
         assertNull(shadowOf(alarmManager).peekNextScheduledAlarm())
@@ -64,12 +64,12 @@ class SleepTimerSchedulerTest {
 
     @Test
     fun schedulingTwiceKeepsOnlyTheSecond() {
-        scheduler.schedule(901_000L)
-        scheduler.schedule(1_801_000L)
+        scheduler.schedule(endElapsed = 1_801_000L, atElapsed = 871_000L)
+        scheduler.schedule(endElapsed = 3_601_000L, atElapsed = 1_771_000L)
 
         val alarms = shadowOf(alarmManager).scheduledAlarms
         assertEquals(1, alarms.size)
-        assertEquals(1_741_000L, alarms[0].triggerAtMs)
-        assertEquals(1_801_000L, fireNextAlarm().getLongExtra("end", -1L))
+        assertEquals(1_771_000L, alarms[0].triggerAtMs)
+        assertEquals(3_601_000L, fireNextAlarm().getLongExtra("end", -1L))
     }
 }

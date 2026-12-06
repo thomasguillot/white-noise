@@ -24,7 +24,7 @@ class SleepTimerReceiverTest {
         TimerFadeRequests.unregister(handler)
     }
 
-    private fun alarmIntent(end: Long?) = Intent(SleepTimerScheduler.ACTION_BEGIN_TIMER_FADE).apply {
+    private fun alarmIntent(end: Long?) = Intent(SleepTimerScheduler.ACTION_TIMER_ALARM).apply {
         if (end != null) putExtra(SleepTimerScheduler.EXTRA_END, end)
     }
 
@@ -44,6 +44,15 @@ class SleepTimerReceiverTest {
 
         assertEquals(listOf(901_000L), received)
         assertNull(shadowOf(context).nextStartedService)
+    }
+
+    @Test
+    fun ignoresAnotherAction() {
+        TimerFadeRequests.register(handler)
+
+        SleepTimerReceiver().onReceive(context, Intent("other").putExtra(SleepTimerScheduler.EXTRA_END, 901_000L))
+
+        assertTrue(received.isEmpty())
     }
 
     @Test

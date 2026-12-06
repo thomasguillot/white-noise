@@ -8,8 +8,9 @@ import org.junit.Test
 class TimerPolicyTest {
     @Test
     fun endAtAddsTheDuration() {
-        assertEquals(901_000L, TimerPolicy.endAt(1_000, SleepTimer.MIN_15))
+        assertEquals(1_801_000L, TimerPolicy.endAt(1_000, SleepTimer.MIN_30))
         assertEquals(7_201_000L, TimerPolicy.endAt(1_000, SleepTimer.HOUR_2))
+        assertEquals(43_201_000L, TimerPolicy.endAt(1_000, SleepTimer.HOUR_12))
     }
 
     @Test
@@ -39,7 +40,7 @@ class TimerPolicyTest {
 
     @Test
     fun pauseThenPlayStartsAFreshTimer() {
-        assertEquals(5_900_000L, TimerPolicy.endAt(5_000_000, SleepTimer.MIN_15))
+        assertEquals(6_800_000L, TimerPolicy.endAt(5_000_000, SleepTimer.MIN_30))
     }
 
     @Test
@@ -52,6 +53,6 @@ class TimerPolicyTest {
     @Test
     fun aNewDurationDuringTheFadeStartsAtFullVolume() {
         val now = 871_000L
-        assertEquals(1f, TimerPolicy.volumeAt(now, TimerPolicy.endAt(now, SleepTimer.MIN_30)), 0f)
+        assertEquals(1f, TimerPolicy.volumeAt(now, TimerPolicy.endAt(now, SleepTimer.HOUR_1)), 0f)
     }
 }

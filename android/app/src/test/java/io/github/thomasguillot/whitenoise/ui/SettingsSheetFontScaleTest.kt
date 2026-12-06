@@ -40,7 +40,7 @@ class SettingsSheetFontScaleTest {
     @Test
     fun timerLabelsFitWithoutOverlapAtFontScaleTwo() {
         openSheet()
-        assertLabelsFit(listOf("Off", "15 min", "30 min", "1 h", "2 h"))
+        assertLabelsFit(listOf("Off", "30 min", "1 h", "2 h", "4 h", "8 h", "12 h"))
     }
 
     @Test

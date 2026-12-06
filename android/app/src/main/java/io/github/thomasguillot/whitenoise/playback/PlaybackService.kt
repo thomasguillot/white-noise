@@ -22,6 +22,7 @@ import io.github.thomasguillot.whitenoise.settings.SettingsRepository
 import io.github.thomasguillot.whitenoise.settings.Sound
 import io.github.thomasguillot.whitenoise.settings.settingsDataStore
 import io.github.thomasguillot.whitenoise.timer.SleepTimerScheduler
+import io.github.thomasguillot.whitenoise.timer.TimerChain
 import io.github.thomasguillot.whitenoise.timer.TimerFadeGate
 import io.github.thomasguillot.whitenoise.timer.TimerPolicy
 import kotlinx.coroutines.CoroutineScope
@@ -53,7 +54,11 @@ class PlaybackService : MediaSessionService() {
     private var timerStartJob: Job? = null
     private var timerFadeJob: Job? = null
 
-    private val fadeRequestHandler: (Long) -> Unit = { end -> beginTimerFade(end) }
+    private val timerAlarmHandler: (Long) -> Unit = { end -> advanceTimer(end) }
+
+    @VisibleForTesting
+    internal val loadedSettings: Settings?
+        get() = settings.takeIf { settingsLoaded }
 
     private val isOn: Boolean
         get() = player.playWhenReady && !pausing
@@ -89,7 +94,7 @@ class PlaybackService : MediaSessionService() {
         )
         setShowNotificationForIdlePlayer(SHOW_NOTIFICATION_FOR_IDLE_PLAYER_NEVER)
 
-        TimerFadeRequests.register(fadeRequestHandler)
+        TimerFadeRequests.register(timerAlarmHandler)
         scope.launch {
             SettingsRepository(settingsDataStore).settings.collect(::onSettings)
         }
@@ -98,7 +103,7 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
 
     override fun onDestroy() {
-        TimerFadeRequests.unregister(fadeRequestHandler)
+        TimerFadeRequests.unregister(timerAlarmHandler)
         cancelTimer()
         scope.cancel()
         PlaybackStatus.update(false, null)
@@ -176,19 +181,38 @@ class PlaybackService : MediaSessionService() {
         val now = SystemClock.elapsedRealtime()
         val end = TimerPolicy.endAt(now, settings.timer) ?: return
         timerEnd = end
-        scheduler.schedule(end)
-        holdWakeLockUntil(end)
-        timerStartJob = scope.launch {
-            delay(TimerPolicy.fadeStartAt(end) - SystemClock.elapsedRealtime())
-            timerStartJob = null
-            beginTimerFade(end)
+        advanceTimer(end)
+    }
+
+    private fun advanceTimer(end: Long) {
+        if (!TimerFadeGate.shouldBegin(end, timerEnd, fadeBegunFor)) return
+        val now = SystemClock.elapsedRealtime()
+        val fadeStart = TimerPolicy.fadeStartAt(end)
+        when (val next = TimerChain.next(now, fadeStart)) {
+            is TimerChain.Next.Alarm -> scheduler.schedule(end, next.at)
+            is TimerChain.Next.Hold -> {
+                wakeLock.acquire(next.wakeLockMs)
+                if (now >= fadeStart) {
+                    beginTimerFade(end)
+                } else {
+                    scheduler.schedule(end, fadeStart)
+                    timerStartJob?.cancel()
+                    timerStartJob = scope.launch {
+                        delay(fadeStart - SystemClock.elapsedRealtime())
+                        timerStartJob = null
+                        beginTimerFade(end)
+                    }
+                }
+            }
         }
     }
 
     private fun beginTimerFade(end: Long) {
         if (!TimerFadeGate.shouldBegin(end, timerEnd, fadeBegunFor)) return
         fadeBegunFor = end
-        holdWakeLockUntil(end)
+        timerStartJob?.cancel()
+        timerStartJob = null
+        scheduler.cancel()
         timerFadeJob = scope.launch {
             while (true) {
                 val now = SystemClock.elapsedRealtime()
@@ -225,11 +249,6 @@ class PlaybackService : MediaSessionService() {
 
     private fun holdTimerVolume() {
         if (timerGain < 1f) fader.snapTo(fader.volume * timerGain)
-    }
-
-    private fun holdWakeLockUntil(end: Long) {
-        val remaining = (end - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
-        wakeLock.acquire(remaining + WAKE_LOCK_GRACE_MS)
     }
 
     private fun endSession() {
@@ -288,13 +307,10 @@ class PlaybackService : MediaSessionService() {
     }
 
     companion object {
-        const val ACTION_BEGIN_TIMER_FADE = SleepTimerScheduler.ACTION_BEGIN_TIMER_FADE
-
         @VisibleForTesting
         internal var playerBuilder: (Context) -> ExoPlayer.Builder = { ExoPlayer.Builder(it) }
 
         private const val WAKE_LOCK_TAG = "WhiteNoise:timer"
-        private const val WAKE_LOCK_GRACE_MS = 120_000L
         private const val FADE_IN_MS = 2_000L
         private const val PAUSE_FADE_MS = 400L
         private const val DIP_MS = 400L

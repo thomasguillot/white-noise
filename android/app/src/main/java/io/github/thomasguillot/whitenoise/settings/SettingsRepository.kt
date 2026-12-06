@@ -22,7 +22,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     val settings: Flow<Settings> = dataStore.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }.map { prefs ->
         Settings(
             sound = Sound.fromKey(prefs[SOUND]),
-            timer = SleepTimer.fromName(prefs[TIMER]),
+            timer = SleepTimer.fromKey(prefs[TIMER]),
             appearance = Appearance.fromName(prefs[APPEARANCE]),
         )
     }
@@ -32,7 +32,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun setTimer(t: SleepTimer) {
-        dataStore.edit { it[TIMER] = t.name }
+        dataStore.edit { it[TIMER] = t.key }
     }
 
     suspend fun setAppearance(a: Appearance) {
