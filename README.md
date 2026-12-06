@@ -75,6 +75,8 @@ cd android
 ./gradlew assembleRelease
 ```
 
+`assembleRelease` produces an unsigned APK, which is what F-Droid builds. To sign a release with a local keystore, run `android/scripts/release.sh`. It reads the keystore password from the macOS Keychain and expects the keystore at `~/.android/white-noise-release.jks`, or at `WN_KEYSTORE_FILE`.
+
 Website and web player (`site/`):
 
 ```sh
