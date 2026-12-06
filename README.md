@@ -32,7 +32,7 @@ See [audio/README.md](audio/README.md) for the encoding details.
 
 ### Android app (`android/`)
 
-Kotlin, Jetpack Compose and Media3. Requires JDK 21 and the Android SDK with platform 37.
+Kotlin, Jetpack Compose and Media3. Requires JDK 21 and the Android SDK with platform 37.2 (android-37.2).
 
 ```
 cd android
@@ -60,8 +60,8 @@ npm run check
 - `site/`: the marketing site and web player.
 - `audio/`: the shared noise loops and the scripts that generate and verify them.
 - `branding/`: the app icon sources and fonts.
-- `fastlane/`: F-Droid and store metadata.
+- `fastlane/`: app store metadata.
 
-## Licence
+## License
 
-White Noise is MIT-licensed. See [LICENSE](LICENSE). Third-party components and their licences are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+White Noise is MIT-licensed. See [LICENSE](LICENSE). Third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
