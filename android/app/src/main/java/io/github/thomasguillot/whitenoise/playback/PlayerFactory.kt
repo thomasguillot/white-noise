@@ -48,12 +48,15 @@ object PlayerFactory {
             )
             .build()
 
+    /** A repeating loop returns to the same position each lap, which Media3's stuck-playing checks read as a stalled player. */
     @OptIn(UnstableApi::class)
     fun create(context: Context, builder: ExoPlayer.Builder = ExoPlayer.Builder(context)): ExoPlayer {
         val player = builder
             .setAudioAttributes(audioAttributes(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
+            .setStuckPlayingDetectionTimeoutMs(Int.MAX_VALUE)
+            .setStuckPlayingNotEndingTimeoutMs(Int.MAX_VALUE)
             .build()
         player.repeatMode = Player.REPEAT_MODE_ONE
         player.trackSelectionParameters = player.trackSelectionParameters

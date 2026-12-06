@@ -5,6 +5,7 @@ import android.media.AudioManager
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
 import io.github.thomasguillot.whitenoise.settings.Sound
 import org.junit.Assert.assertEquals
@@ -82,6 +83,18 @@ class PlayerFactoryTest {
         }
         return null
     }
+
+    @Test
+    fun loopingPlayerTurnsOffStuckPlayingDetection() {
+        val builder = ExoPlayer.Builder(context)
+        PlayerFactory.create(context, builder).release()
+
+        assertEquals(Int.MAX_VALUE, builder.intField("stuckPlayingDetectionTimeoutMs"))
+        assertEquals(Int.MAX_VALUE, builder.intField("stuckPlayingNotEndingTimeoutMs"))
+    }
+
+    private fun ExoPlayer.Builder.intField(name: String): Int =
+        ExoPlayer.Builder::class.java.getDeclaredField(name).apply { isAccessible = true }.getInt(this)
 
     @Test
     fun mediaItemPointsAtTheRawLoop() {
