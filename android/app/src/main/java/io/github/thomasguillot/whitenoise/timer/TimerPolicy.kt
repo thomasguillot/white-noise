@@ -3,20 +3,27 @@ package io.github.thomasguillot.whitenoise.timer
 import io.github.thomasguillot.whitenoise.settings.SleepTimer
 
 object TimerPolicy {
-    const val FADE_MS = 60_000L
+    private const val MAX_FADE_MS = 30_000L
+
+    fun fadeMs(timer: SleepTimer): Long =
+        timer.minutes?.let { minOf(MAX_FADE_MS, it * 60_000L / 120) } ?: 0L
 
     fun endAt(nowElapsed: Long, timer: SleepTimer): Long? =
         timer.minutes?.let { nowElapsed + it * 60_000L }
 
-    fun fadeStartAt(endElapsed: Long): Long = endElapsed - FADE_MS
+    fun fadeStartAt(endElapsed: Long, timer: SleepTimer): Long = endElapsed - fadeMs(timer)
 
-    fun volumeAt(nowElapsed: Long, endElapsed: Long?): Float {
+    fun volumeAt(nowElapsed: Long, endElapsed: Long?, timer: SleepTimer): Float {
         if (endElapsed == null) return 1f
-        val remaining = endElapsed - nowElapsed
+        val fade = fadeMs(timer)
+        val start = endElapsed - fade
         return when {
-            remaining <= 0L -> 0f
-            remaining >= FADE_MS -> 1f
-            else -> remaining.toFloat() / FADE_MS
+            nowElapsed >= endElapsed -> 0f
+            nowElapsed <= start -> 1f
+            else -> {
+                val left = 1f - (nowElapsed - start).toFloat() / fade
+                left * left * left
+            }
         }
     }
 }

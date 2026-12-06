@@ -123,7 +123,7 @@ class PlaybackServiceTest {
         assertTrue(PlaybackStatus.isPlaying.value)
         assertEquals(end, PlaybackStatus.timerEnd.value)
         assertEquals(1, shadowOf(alarmManager).scheduledAlarms.size)
-        assertEquals(now + 5 * HOUR + 59 * MINUTE + 30_000L, nextAlarm()!!.triggerAtMs)
+        assertEquals(now + 5 * HOUR + 59 * MINUTE + 45_000L, nextAlarm()!!.triggerAtMs)
         assertFalse(timerWakeLock().isHeld)
     }
 
@@ -135,7 +135,7 @@ class PlaybackServiceTest {
         player.play()
 
         assertEquals(now + 30 * MINUTE, PlaybackStatus.timerEnd.value)
-        assertEquals(now + 14 * MINUTE + 30_000L, nextAlarm()!!.triggerAtMs)
+        assertEquals(now + 14 * MINUTE + 52_500L, nextAlarm()!!.triggerAtMs)
         assertFalse(timerWakeLock().isHeld)
     }
 
@@ -144,7 +144,7 @@ class PlaybackServiceTest {
         start(SleepTimer.HOUR_12)
         player.play()
         val first = nextAlarm()!!.triggerAtMs
-        val fadeStart = PlaybackStatus.timerEnd.value!! - MINUTE
+        val fadeStart = PlaybackStatus.timerEnd.value!! - 30_000L
 
         idleFor(first - SystemClock.elapsedRealtime())
         fireNextAlarm()
@@ -160,10 +160,10 @@ class PlaybackServiceTest {
         player.play()
         val end = PlaybackStatus.timerEnd.value!!
 
-        advance(14 * MINUTE + 30_000L)
+        advance(14 * MINUTE + 52_500L)
 
         assertTrue(timerWakeLock().isHeld)
-        assertEquals(end - MINUTE, nextAlarm()!!.triggerAtMs)
+        assertEquals(end - 15_000L, nextAlarm()!!.triggerAtMs)
         assertEquals(1f, player.volume)
     }
 
@@ -215,17 +215,19 @@ class PlaybackServiceTest {
     }
 
     @Test
-    fun timerFadesOverTheFinalMinuteThenStopsTheService() {
+    fun aThirtyMinuteTimerFadesAlongTheCurveOverFifteenSecondsThenStopsTheService() {
         start(SleepTimer.MIN_30)
         player.play()
 
-        advance(29 * MINUTE + 30_000L)
-        assertEquals(0.5f, player.volume, 0.01f)
+        advance(29 * MINUTE + 45_000L)
+        assertEquals(1f, player.volume, 0.01f)
+        advance(7_500L)
+        assertEquals(0.125f, player.volume, 0.01f)
         assertTrue(PlaybackStatus.isPlaying.value)
         val wakeLock = timerWakeLock()
         assertTrue(wakeLock.isHeld)
 
-        advance(31_000L)
+        advance(8_000L)
         assertFalse(player.playWhenReady)
         assertFalse(PlaybackStatus.isPlaying.value)
         assertNull(PlaybackStatus.timerEnd.value)
@@ -245,9 +247,12 @@ class PlaybackServiceTest {
 
         advance(21 * MINUTE + 30_000L)
         assertTrue(timerWakeLock().isHeld)
-        assertEquals(0.5f, player.volume, 0.01f)
+        assertEquals(1f, player.volume)
 
-        advance(31_000L)
+        advance(15_000L)
+        assertEquals(0.125f, player.volume, 0.01f)
+
+        advance(16_000L)
         assertFalse(player.playWhenReady)
         assertFalse(timerWakeLock().isHeld)
         assertTrue(shadowOf(service.get()).isStoppedBySelf)
@@ -258,14 +263,14 @@ class PlaybackServiceTest {
         start(SleepTimer.MIN_30)
         player.play()
 
-        idleFor(29 * MINUTE + 30_000L)
+        idleFor(29 * MINUTE + 50_000L)
         assertEquals(1f, player.volume)
 
         fireNextAlarm()
-        assertEquals(0.5f, player.volume, 0.01f)
+        assertEquals(8f / 27f, player.volume, 0.01f)
         assertTrue(timerWakeLock().isHeld)
 
-        idleFor(31_000L)
+        idleFor(11_000L)
         assertFalse(player.playWhenReady)
         assertTrue(shadowOf(service.get()).isStoppedBySelf)
     }
@@ -293,20 +298,21 @@ class PlaybackServiceTest {
         player.play()
         val end = PlaybackStatus.timerEnd.value!!
 
-        advance(end - 30_000L - SystemClock.elapsedRealtime())
+        advance(end - 15_000L - SystemClock.elapsedRealtime())
         TimerFadeRequests.deliver(end)
         TimerFadeRequests.deliver(end)
-        idleFor(10_000L)
+        idleFor(5_000L)
 
-        assertEquals(20_000f / 60_000f, player.volume, 0.01f)
+        assertEquals(8f / 27f, player.volume, 0.01f)
         assertTrue(PlaybackStatus.isPlaying.value)
     }
 
     @Test
-    fun offDuringTheFinalMinuteRestoresFullVolume() {
+    fun offDuringTheFadeRestoresFullVolume() {
         start(SleepTimer.MIN_30)
         player.play()
-        advance(29 * MINUTE + 30_000L)
+        advance(29 * MINUTE + 52_500L)
+        assertEquals(0.125f, player.volume, 0.01f)
         val wakeLock = timerWakeLock()
         assertTrue(wakeLock.isHeld)
 
@@ -320,17 +326,18 @@ class PlaybackServiceTest {
     }
 
     @Test
-    fun aNewTimerDuringTheFinalMinuteRestartsFromNowWithoutAWakeLock() {
+    fun aNewTimerDuringTheFadeRestartsFromNowWithoutAWakeLock() {
         start(SleepTimer.MIN_30)
         player.play()
-        advance(29 * MINUTE + 30_000L)
+        advance(29 * MINUTE + 52_500L)
+        assertEquals(0.125f, player.volume, 0.01f)
 
         changeTimer(SleepTimer.HOUR_1)
 
         val now = SystemClock.elapsedRealtime()
         assertEquals(1f, player.volume)
         assertEquals(now + HOUR, PlaybackStatus.timerEnd.value)
-        assertEquals(now + 29 * MINUTE + 30_000L, nextAlarm()!!.triggerAtMs)
+        assertEquals(now + 29 * MINUTE + 45_000L, nextAlarm()!!.triggerAtMs)
         assertFalse(timerWakeLock().isHeld)
     }
 

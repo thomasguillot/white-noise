@@ -119,13 +119,26 @@ describe('engine', () => {
     expect(engine.state.playing).toBe(true);
   });
 
-  it('schedules the final-minute fade on the audio clock', async () => {
+  it('schedules the scaled, curved fade on the audio clock', async () => {
     const { ctx, engine } = setup();
     ctx.currentTime = 10;
     await engine.play('brown', 30);
     const master = ctx.gains[0].gain;
-    expect(master.calls).toContainEqual(['set', 1, 1750]);
-    expect(master.calls).toContainEqual(['ramp', 0, 1810]);
+    const fade = master.calls.slice(master.calls.findIndex((c) => c[0] === 'set' && c[2] === 1795));
+    expect(fade[0]).toEqual(['set', 1, 1795]);
+    expect(fade).toContainEqual(['ramp', 0.125, 1802.5]);
+    expect(fade.at(-1)).toEqual(['ramp', 0, 1810]);
+    const times = fade.map((c) => c[2]);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+  });
+
+  it('fades a 12 h timer over 30 s', async () => {
+    const { ctx, engine } = setup();
+    await engine.play('brown', 720);
+    const master = ctx.gains[0].gain;
+    expect(master.calls).toContainEqual(['set', 1, 43_170]);
+    expect(master.calls).toContainEqual(['ramp', 0.125, 43_185]);
+    expect(master.calls.at(-1)).toEqual(['ramp', 0, 43_200]);
   });
 
   it('keeps the fade-in when the timer changes during it', async () => {
@@ -152,17 +165,23 @@ describe('engine', () => {
   it('restarts the timer from now, and Off restores full volume mid-fade', async () => {
     const { ctx, engine, advance } = setup();
     await engine.play('brown', 30);
-    vi.advanceTimersByTime(1_770_000);
-    advance(1_770_000);
+    vi.advanceTimersByTime(1_792_500);
+    advance(1_792_500);
+    ctx.currentTime = 1_792.5;
     const master = ctx.gains[0].gain;
+    master.value = 0.125;
+    master.calls = [];
     engine.setTimer(null);
     expect(engine.state.end).toBeNull();
-    expect(master.calls.some((c) => c[0] === 'cancel')).toBe(true);
-    expect(master.calls.at(-1)?.slice(0, 2)).toEqual(['ramp', 1]);
+    expect(master.calls).toEqual([
+      ['cancel', 1_792.5],
+      ['set', 0.125, 1_792.5],
+      ['ramp', 1, 1_792.6],
+    ]);
     vi.advanceTimersByTime(3_600_000);
     expect(engine.state.playing).toBe(true);
     engine.setTimer(60);
-    expect(engine.state.end).toBe(1_000_000 + 1_770_000 + 3_600_000);
+    expect(engine.state.end).toBe(1_000_000 + 1_792_500 + 3_600_000);
   });
 
   it('does not leak a source on pause then immediate play', async () => {

@@ -19,6 +19,7 @@ import io.github.thomasguillot.whitenoise.MainActivity
 import io.github.thomasguillot.whitenoise.R
 import io.github.thomasguillot.whitenoise.settings.Settings
 import io.github.thomasguillot.whitenoise.settings.SettingsRepository
+import io.github.thomasguillot.whitenoise.settings.SleepTimer
 import io.github.thomasguillot.whitenoise.settings.Sound
 import io.github.thomasguillot.whitenoise.settings.settingsDataStore
 import io.github.thomasguillot.whitenoise.timer.SleepTimerScheduler
@@ -50,6 +51,7 @@ class PlaybackService : MediaSessionService() {
     private var fadeGain = 1f
     private var timerGain = 1f
     private var timerEnd: Long? = null
+    private var runningTimer = SleepTimer.OFF
     private var fadeBegunFor: Long? = null
     private var timerStartJob: Job? = null
     private var timerFadeJob: Job? = null
@@ -181,13 +183,14 @@ class PlaybackService : MediaSessionService() {
         val now = SystemClock.elapsedRealtime()
         val end = TimerPolicy.endAt(now, settings.timer) ?: return
         timerEnd = end
+        runningTimer = settings.timer
         advanceTimer(end)
     }
 
     private fun advanceTimer(end: Long) {
         if (!TimerFadeGate.shouldBegin(end, timerEnd, fadeBegunFor)) return
         val now = SystemClock.elapsedRealtime()
-        val fadeStart = TimerPolicy.fadeStartAt(end)
+        val fadeStart = TimerPolicy.fadeStartAt(end, runningTimer)
         when (val next = TimerChain.next(now, fadeStart)) {
             is TimerChain.Next.Alarm -> scheduler.schedule(end, next.at)
             is TimerChain.Next.Hold -> {
@@ -213,10 +216,11 @@ class PlaybackService : MediaSessionService() {
         timerStartJob?.cancel()
         timerStartJob = null
         scheduler.cancel()
+        val timer = runningTimer
         timerFadeJob = scope.launch {
             while (true) {
                 val now = SystemClock.elapsedRealtime()
-                timerGain = TimerPolicy.volumeAt(now, end)
+                timerGain = TimerPolicy.volumeAt(now, end, timer)
                 applyVolume()
                 if (now >= end) break
                 delay(minOf(TIMER_STEP_MS, end - now))
