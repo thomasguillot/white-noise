@@ -5,7 +5,7 @@ A one-button sleep-noise player. Press the button, and a steady sound plays unti
 - Sounds: White, Pink and Brown. Each one loops without a gap.
 - Sleep timer: Off, 30 min, 1 h, 2 h, 4 h, 8 h or 12 h. The sound fades out at the end; the fade scales with the timer, up to 30 seconds.
 - Appearance: System, Light or Dark.
-- Playback continues with the screen off.
+- On Android, playback continues with the screen off.
 
 ## Download
 

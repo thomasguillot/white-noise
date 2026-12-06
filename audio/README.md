@@ -30,7 +30,7 @@ ffmpeg's AAC encoder adds 1024 samples of priming and pads the last frame, and i
 
 The leading skip is 3072 samples, below four AAC frames. Media3's mp4 parser only turns a single edit into sample-exact encoder delay and padding when the edit starts less than four frames in, so a larger context would drop ExoPlayer to frame-granular trimming.
 
-Tested with ffmpeg and Core Audio (both report exactly 1 440 000 samples). Android and browser decoding have not been tested yet.
+Tested with ffmpeg, Core Audio and Chrome (all report exactly 1 440 000 samples at 48 kHz), and played on an Android 17 emulator. Firefox and Safari decoding have not been checked yet.
 
 ## Loudness
 

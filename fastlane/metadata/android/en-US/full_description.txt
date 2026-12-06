@@ -6,6 +6,6 @@ Set a sleep timer: Off, 30 min, 1 h, 2 h, 4 h, 8 h or 12 h. At the end, the soun
 
 Choose how the app looks: System, Light or Dark.
 
-Playback continues with the screen off. It pauses for a phone call or an alarm and comes back afterwards.
+Playback continues with the screen off. It pauses for a phone call or an alarm and comes back afterwards if the interruption lasts less than 10 minutes.
 
 No accounts, no ads, no tracking and no network access. Open source under the MIT license.
