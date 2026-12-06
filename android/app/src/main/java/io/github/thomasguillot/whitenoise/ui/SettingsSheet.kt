@@ -3,6 +3,7 @@ package io.github.thomasguillot.whitenoise.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -30,6 +31,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -50,6 +53,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.net.toUri
 import io.github.thomasguillot.whitenoise.BuildConfig
 import io.github.thomasguillot.whitenoise.settings.Appearance
@@ -140,6 +144,11 @@ internal fun SettingsSheet(
         dragHandle = null,
         contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal) },
     ) {
+        val sheetWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            // The sheet has its own window; without this the system lays its contrast scrim over the sheet's housing.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) sheetWindow?.isNavigationBarContrastEnforced = false
+        }
         SheetBody(sheetState, close) {
             Text(
                 "Settings",

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -28,6 +29,7 @@ import io.github.thomasguillot.whitenoise.ui.plastc.PlastcTheme
 import io.github.thomasguillot.whitenoise.ui.plastc.ink
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -95,12 +97,12 @@ class NoiseScreenTest {
         assertTrue("cap centres $glyphs px apart", glyphs <= tolerance)
     }
 
-    private fun capCentre(node: SemanticsNode): Float {
+    private fun capCentre(node: SemanticsNode, capHeight: Float = GEIST_MONO_CAP_HEIGHT): Float {
         val results = mutableListOf<TextLayoutResult>()
         assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!(results))
         val layout = results.single()
         val fontSize = with(rule.density) { layout.layoutInput.style.fontSize.toPx() }
-        return node.positionInRoot.y + layout.firstBaseline - GEIST_MONO_CAP_HEIGHT * fontSize / 2f
+        return node.positionInRoot.y + layout.firstBaseline - capHeight * fontSize / 2f
     }
 
     @Test
@@ -115,6 +117,23 @@ class NoiseScreenTest {
 
         assertTrue("tune is ${tune.width / dp}dp wide", abs(tune.width / dp - 18f) <= 1f)
         assertTrue("tune is ${tune.height / dp}dp tall", abs(tune.height / dp - 18f) <= 1f)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun headerMarkIsASmallLcdOnTheTitlesCaps() {
+        show(NoiseUiState(playing = false, settings = Settings(), countdown = null))
+        val dp = with(rule.density) { 1.dp.toPx() }
+
+        val mark = rule.onNodeWithTag(HEADER_MARK_TAG, useUnmergedTree = true).fetchSemanticsNode()
+        val title = rule.onNodeWithText("White Noise", useUnmergedTree = true).fetchSemanticsNode()
+        assertEquals(32f, mark.size.width / dp, 0.5f)
+        assertEquals(32f, mark.size.height / dp, 0.5f)
+        assertEquals(10f, (title.boundsInRoot.left - mark.boundsInRoot.right) / dp, 0.5f)
+        val offset = abs(mark.boundsInRoot.center.y - capCentre(title, GEIST_CAP_HEIGHT))
+        assertTrue("mark centre is $offset px off the title's caps", offset <= dp)
+        assertFalse(mark.config.contains(SemanticsProperties.ContentDescription))
+        rule.onNodeWithText("White Noise").assert(isHeading())
     }
 
     @Test
@@ -202,3 +221,4 @@ class NoiseScreenTest {
 }
 
 private const val GEIST_MONO_CAP_HEIGHT = 0.71f
+private const val GEIST_CAP_HEIGHT = 0.71f

@@ -5,13 +5,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -39,6 +45,7 @@ import io.github.thomasguillot.whitenoise.ui.plastc.LocalPlastc
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcKey
 import io.github.thomasguillot.whitenoise.ui.plastc.PlastcType
 import io.github.thomasguillot.whitenoise.ui.plastc.QuietIconButton
+import io.github.thomasguillot.whitenoise.ui.plastc.lcd
 
 data class NoiseUiState(val playing: Boolean, val settings: Settings, val countdown: String?)
 
@@ -80,7 +87,11 @@ fun NoiseScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("White Noise", style = AppTitle, color = colors.ink, modifier = Modifier.semantics { heading() })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HeaderMark()
+                Spacer(Modifier.width(10.dp))
+                Text("White Noise", style = AppTitle, color = colors.ink, modifier = Modifier.semantics { heading() })
+            }
             QuietIconButton(icon = ImageVector.vectorResource(R.drawable.ic_tune), contentDescription = "Settings", onClick = { settingsOpen = true })
         }
         Column(
@@ -115,3 +126,26 @@ fun NoiseScreen(
 }
 
 private val LcdRow = 48.dp
+
+private val MarkShape = RoundedCornerShape(10.dp)
+
+/** The app's mark as a small `.lcd` window set into the housing. Decorative: the title names the app. */
+@Composable
+private fun HeaderMark() {
+    Box(
+        Modifier
+            .size(32.dp)
+            .lcd(MarkShape)
+            .testTag(HEADER_MARK_TAG),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            ImageVector.vectorResource(R.drawable.ic_audio_lines),
+            contentDescription = null,
+            tint = LocalPlastc.current.lcdInk,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+internal const val HEADER_MARK_TAG = "header-mark"
