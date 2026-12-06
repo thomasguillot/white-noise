@@ -8,6 +8,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,5 +85,75 @@ class FaderTest {
         advanceUntilIdle()
         assertEquals(1f, volume)
         assertEquals(1, done)
+    }
+
+    @Test
+    fun holdsTheLockForTheFadeAndReleasesItWhenDone() = scope.runTest {
+        val lock = RecordingLock()
+        val fader = Fader({}, this, lock)
+
+        fader.fadeTo(0f, 400)
+        assertEquals(listOf(1_000L), lock.acquired)
+        assertTrue(lock.held)
+
+        advanceTimeBy(399)
+        runCurrent()
+        assertTrue(lock.held)
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertFalse(lock.held)
+    }
+
+    @Test
+    fun releasesTheLockWhenTheFadeIsCancelledOrSnapped() = scope.runTest {
+        val lock = RecordingLock()
+        val fader = Fader({}, this, lock)
+
+        fader.fadeTo(0f, 400)
+        advanceTimeBy(100)
+        runCurrent()
+        fader.cancel()
+        assertFalse(lock.held)
+
+        fader.fadeTo(1f, 400)
+        assertTrue(lock.held)
+        fader.snapTo(0.5f)
+        assertFalse(lock.held)
+
+        fader.snapTo(1f)
+        assertEquals(2, lock.acquired.size)
+        assertEquals(2, lock.releases)
+    }
+
+    @Test
+    fun aChainedFadeKeepsTheLockUntilTheLastOneEnds() = scope.runTest {
+        val lock = RecordingLock()
+        val fader = Fader({}, this, lock)
+
+        fader.fadeTo(0f, 400) { fader.fadeTo(1f, 400) }
+        advanceTimeBy(400)
+        runCurrent()
+        assertTrue(lock.held)
+
+        advanceUntilIdle()
+        assertFalse(lock.held)
+        assertEquals(2, lock.acquired.size)
+    }
+
+    private class RecordingLock : Fader.Lock {
+        val acquired = mutableListOf<Long>()
+        var releases = 0
+        var held = false
+
+        override fun acquire(timeoutMs: Long) {
+            acquired += timeoutMs
+            held = true
+        }
+
+        override fun release() {
+            releases++
+            held = false
+        }
     }
 }

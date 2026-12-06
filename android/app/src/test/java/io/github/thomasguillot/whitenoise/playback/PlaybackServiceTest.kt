@@ -318,11 +318,18 @@ class PlaybackServiceTest {
 
         changeTimer(SleepTimer.OFF)
 
-        assertEquals(1f, player.volume)
+        assertEquals(0.125f, player.volume, 0.01f)
         assertNull(PlaybackStatus.timerEnd.value)
         assertNull(nextAlarm())
         assertFalse(wakeLock.isHeld)
         assertTrue(PlaybackStatus.isPlaying.value)
+
+        idleFor(50)
+        assertEquals(0.5625f, player.volume, 0.01f)
+        idleFor(50)
+        assertEquals(1f, player.volume)
+        idleFor(1_000)
+        assertEquals(1f, player.volume)
     }
 
     @Test
@@ -335,10 +342,48 @@ class PlaybackServiceTest {
         changeTimer(SleepTimer.HOUR_1)
 
         val now = SystemClock.elapsedRealtime()
-        assertEquals(1f, player.volume)
         assertEquals(now + HOUR, PlaybackStatus.timerEnd.value)
         assertEquals(now + 29 * MINUTE + 45_000L, nextAlarm()!!.triggerAtMs)
         assertFalse(timerWakeLock().isHeld)
+
+        idleFor(100)
+        assertEquals(1f, player.volume)
+    }
+
+    @Test
+    fun pausingHoldsTheFadeWakeLockOnlyForTheFade() {
+        start(SleepTimer.OFF)
+        player.play()
+        idleFor(2_000)
+        val fadeLock = service.get().fadeWakeLock
+        assertEquals("WhiteNoise:fade", shadowOf(fadeLock).tag)
+        assertFalse(fadeLock.isHeld)
+
+        player.pause()
+        assertTrue(fadeLock.isHeld)
+
+        idleFor(400)
+        assertFalse(player.playWhenReady)
+        assertFalse(fadeLock.isHeld)
+    }
+
+    @Test
+    fun aSoundChangeHoldsTheFadeWakeLockThroughTheDip() {
+        start(SleepTimer.OFF)
+        player.play()
+        idleFor(2_000)
+        val fadeLock = service.get().fadeWakeLock
+
+        runBlocking { repository.setSound(Sound.PINK) }
+        awaitUntil("the sound change to arrive") { service.get().loadedSettings?.sound == Sound.PINK }
+        assertTrue(fadeLock.isHeld)
+
+        idleFor(400)
+        assertTrue(fadeLock.isHeld)
+
+        idleFor(400)
+        assertEquals(1f, player.volume)
+        assertFalse(fadeLock.isHeld)
     }
 
     @Test

@@ -5,7 +5,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class Fader(private val setVolume: (Float) -> Unit, private val scope: CoroutineScope) {
+class Fader(
+    private val setVolume: (Float) -> Unit,
+    private val scope: CoroutineScope,
+    private val lock: Lock? = null,
+) {
+    /** Keeps the CPU awake while a fade runs, so a fade started with the screen off cannot stall partway. */
+    interface Lock {
+        fun acquire(timeoutMs: Long)
+        fun release()
+    }
+
     var volume: Float = 1f
         private set
 
@@ -19,6 +29,7 @@ class Fader(private val setVolume: (Float) -> Unit, private val scope: Coroutine
             return
         }
         val start = volume
+        lock?.acquire(durationMs + LOCK_MARGIN_MS)
         job = scope.launch {
             var elapsed = 0L
             while (elapsed < durationMs) {
@@ -28,6 +39,7 @@ class Fader(private val setVolume: (Float) -> Unit, private val scope: Coroutine
                 apply(if (elapsed >= durationMs) target else start + (target - start) * elapsed / durationMs)
             }
             job = null
+            lock?.release()
             onDone()
         }
     }
@@ -38,8 +50,10 @@ class Fader(private val setVolume: (Float) -> Unit, private val scope: Coroutine
     }
 
     fun cancel() {
-        job?.cancel()
+        val running = job ?: return
+        running.cancel()
         job = null
+        lock?.release()
     }
 
     private fun apply(value: Float) {
@@ -49,5 +63,6 @@ class Fader(private val setVolume: (Float) -> Unit, private val scope: Coroutine
 
     private companion object {
         const val STEP_MS = 50L
+        const val LOCK_MARGIN_MS = 600L
     }
 }

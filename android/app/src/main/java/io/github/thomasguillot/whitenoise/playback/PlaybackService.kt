@@ -43,6 +43,11 @@ class PlaybackService : MediaSessionService() {
     private lateinit var scheduler: SleepTimerScheduler
     private lateinit var wakeLock: PowerManager.WakeLock
     private lateinit var fader: Fader
+    private lateinit var timerFader: Fader
+
+    @VisibleForTesting
+    internal lateinit var fadeWakeLock: PowerManager.WakeLock
+        private set
 
     private var settings = Settings()
     private var settingsLoaded = false
@@ -69,12 +74,30 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         player = PlayerFactory.create(this, playerBuilder(this))
         player.addListener(PlayerEvents())
-        fader = Fader({
-            fadeGain = it
+        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
+        fadeWakeLock = powerManager
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, FADE_WAKE_LOCK_TAG)
+            .apply { setReferenceCounted(false) }
+        fader = Fader(
+            {
+                fadeGain = it
+                applyVolume()
+            },
+            scope,
+            object : Fader.Lock {
+                override fun acquire(timeoutMs: Long) = fadeWakeLock.acquire(timeoutMs)
+
+                override fun release() {
+                    if (fadeWakeLock.isHeld) fadeWakeLock.release()
+                }
+            },
+        )
+        timerFader = Fader({
+            timerGain = it
             applyVolume()
         }, scope)
         scheduler = SleepTimerScheduler(this)
-        wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
+        wakeLock = powerManager
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
             .apply { setReferenceCounted(false) }
         loadSound()
@@ -107,6 +130,7 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         TimerFadeRequests.unregister(timerAlarmHandler)
         cancelTimer()
+        fader.cancel()
         scope.cancel()
         PlaybackStatus.update(false, null)
         player.release()
@@ -168,7 +192,7 @@ class PlaybackService : MediaSessionService() {
             }
         }
         if (new.timer != old.timer && isOn) {
-            startTimer()
+            startTimer(easeBack = true)
             publish()
         }
     }
@@ -178,8 +202,8 @@ class PlaybackService : MediaSessionService() {
         loadedSound = settings.sound
     }
 
-    private fun startTimer() {
-        cancelTimer()
+    private fun startTimer(easeBack: Boolean = false) {
+        cancelTimer(easeBack)
         val now = SystemClock.elapsedRealtime()
         val end = TimerPolicy.endAt(now, settings.timer) ?: return
         timerEnd = end
@@ -220,8 +244,7 @@ class PlaybackService : MediaSessionService() {
         timerFadeJob = scope.launch {
             while (true) {
                 val now = SystemClock.elapsedRealtime()
-                timerGain = TimerPolicy.volumeAt(now, end, timer)
-                applyVolume()
+                timerFader.snapTo(TimerPolicy.volumeAt(now, end, timer))
                 if (now >= end) break
                 delay(minOf(TIMER_STEP_MS, end - now))
             }
@@ -238,7 +261,7 @@ class PlaybackService : MediaSessionService() {
         endSession()
     }
 
-    private fun cancelTimer() {
+    private fun cancelTimer(easeBack: Boolean = false) {
         timerStartJob?.cancel()
         timerStartJob = null
         timerFadeJob?.cancel()
@@ -247,8 +270,7 @@ class PlaybackService : MediaSessionService() {
         timerEnd = null
         fadeBegunFor = null
         if (wakeLock.isHeld) wakeLock.release()
-        timerGain = 1f
-        applyVolume()
+        if (easeBack && timerFader.volume < 1f) timerFader.fadeTo(1f, TIMER_RELEASE_MS) else timerFader.snapTo(1f)
     }
 
     private fun holdTimerVolume() {
@@ -315,10 +337,12 @@ class PlaybackService : MediaSessionService() {
         internal var playerBuilder: (Context) -> ExoPlayer.Builder = { ExoPlayer.Builder(it) }
 
         private const val WAKE_LOCK_TAG = "WhiteNoise:timer"
+        private const val FADE_WAKE_LOCK_TAG = "WhiteNoise:fade"
         private const val FADE_IN_MS = 2_000L
         private const val PAUSE_FADE_MS = 400L
         private const val DIP_MS = 400L
         private const val TIMER_STEP_MS = 100L
+        private const val TIMER_RELEASE_MS = 100L
 
         private val UNSUPPORTED_COMMANDS = intArrayOf(
             Player.COMMAND_SEEK_TO_PREVIOUS,
