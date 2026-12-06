@@ -1,4 +1,4 @@
-<div class="min-h-[100svh] grid grid-rows-[auto_1fr_auto] px-4 md:px-8 pt-[max(16px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]">
+<div id="player" class="min-h-[100svh] grid grid-rows-[auto_1fr_auto] px-4 md:px-8 pt-[max(16px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]">
   <header class="w-full max-w-[1016px] mx-auto flex items-center justify-between gap-4">
     <h1 class="text-[15px] font-bold tracking-[-0.01em]">White Noise</h1>
     <button type="button" class="btn btn-quiet btn-icon" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" data-open-settings>
@@ -22,10 +22,20 @@
     </div>
   </div>
 
-  <div class="flex justify-center">
-    <a class="btn btn-quiet btn-sm" href="#android">
-      Android app
-      <svg class="size-5!" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M450-274v-496q0-13 8.5-21.5T480-800q13 0 21.5 8.5T510-770v496l227-227q9-9 21-9t21 9q9 9 9 21t-9 21L501-181q-5 5-10 7t-11 2q-6 0-11-2t-10-7L181-459q-9-9-9-21t9-21q9-9 21-9t21 9l227 227Z"/></svg>
+  <div class="h-8" aria-hidden="true"></div>
+
+  <div class="hint-bar fixed inset-x-0 bottom-0 flex justify-center pointer-events-none px-4 pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+    <a class="hint btn btn-quiet btn-sm pointer-events-auto" href="#android" data-hint data-section="player">
+      <span class="grid">
+        <span class="hint-face col-start-1 row-start-1 inline-flex items-center justify-center gap-2" data-face="to-android">
+          Android app
+          <svg class="size-5!" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M450-274v-496q0-13 8.5-21.5T480-800q13 0 21.5 8.5T510-770v496l227-227q9-9 21-9t21 9q9 9 9 21t-9 21L501-181q-5 5-10 7t-11 2q-6 0-11-2t-10-7L181-459q-9-9-9-21t9-21q9-9 21-9t21 9l227 227Z"/></svg>
+        </span>
+        <span class="hint-face col-start-1 row-start-1 inline-flex items-center justify-center gap-2" data-face="to-player" inert>
+          Web app
+          <svg class="size-5!" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M450-686 223-459q-9 9-21 9t-21-9q-9-9-9-21t9-21l278-278q5-5 10-7t11-2q6 0 11 2t10 7l278 278q9 9 9 21t-9 21q-9 9-21 9t-21-9L510-686v496q0 13-8.5 21.5T480-160q-13 0-21.5-8.5T450-190v-496Z"/></svg>
+        </span>
+      </span>
     </a>
   </div>
 </div>
