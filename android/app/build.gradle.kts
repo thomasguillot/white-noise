@@ -10,13 +10,13 @@ plugins {
 }
 
 android {
-    namespace = "io.github.thomasguillot.whitenoise"
+    namespace = "com.whitenoise.app"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "io.github.thomasguillot.whitenoise"
+        applicationId = "com.whitenoise.app"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
