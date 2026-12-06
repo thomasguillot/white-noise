@@ -3,14 +3,20 @@ import Base from '../layouts/Base.astro';
 import Player from '../components/Player.astro';
 import SettingsDialog from '../components/SettingsDialog.astro';
 import { FDROID_URL, PLASTC_URL, RELEASES_URL, SOURCE_URL } from '../lib/links';
+import { androidMinimum, parseAndroidBuild } from '../lib/android';
+import gradle from '../../../android/app/build.gradle.kts?raw';
+
+const { versionName, minSdk } = parseAndroidBuild(gradle);
 
 const specs = [
-  { label: 'Sounds', value: 'White, pink, brown' },
+  { label: 'Sounds', value: 'White, pink and brown' },
   { label: 'Sleep timer', value: 'Off to 12 h' },
   { label: 'Price', value: 'Free' },
   { label: 'Ads', value: 'None' },
   { label: 'Tracking', value: 'None' },
   { label: 'Network access', value: 'None' },
+  { label: 'Version', value: versionName },
+  { label: 'Android', value: androidMinimum(minSdk) },
 ];
 ---
 <Base title="White Noise">
@@ -19,34 +25,27 @@ const specs = [
       <Player />
 
       <section id="android" tabindex="-1" class="w-full max-w-[1080px] mx-auto px-4 md:px-8 grid" aria-labelledby="android-title">
-        <div class="border-t border-[color:var(--k-seam)] grid content-center gap-8 md:gap-14 py-7 md:py-16 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-center">
+        <div class="border-t border-[color:var(--k-seam)] grid content-center gap-6 md:gap-14 py-5 md:py-16 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-center">
           <div>
-            <p class="engraved">Android</p>
-            <h2 id="android-title" class="display text-[40px] md:text-[56px] mt-3 text-balance">The same button, in your pocket.</h2>
-            <p class="md:text-lg text-ink-2 mt-4 md:mt-5 max-w-[36ch] text-pretty">A white noise app with one job. One key starts and stops the sound, there are only a few settings, and it keeps playing with the screen off.</p>
+            <p class="engraved max-md:hidden">Android</p>
+            <h2 id="android-title" class="display text-[34px] md:text-[44px] lg:text-[52px] md:mt-3 text-balance">The same button, in your pocket.</h2>
+            <p class="md:text-lg text-ink-2 mt-3 md:mt-5 max-w-[36ch] text-pretty">A white noise app with one job. One key starts and stops the sound, there are only a few settings, and it keeps playing with the screen off.</p>
           </div>
-          <div class="relative rounded-[22px] seam px-5 md:px-9 py-6 md:py-7">
+          <div class="relative flex flex-col rounded-[22px] seam px-5 md:px-9 pt-5 pb-7 md:pt-4 md:pb-7">
             <span class="absolute top-3.5 left-3.5 size-2 rounded-full bg-housing-down shadow-(--k-recessed)" aria-hidden="true"></span>
             <span class="absolute top-3.5 right-3.5 size-2 rounded-full bg-housing-down shadow-(--k-recessed)" aria-hidden="true"></span>
             <span class="absolute bottom-3.5 left-3.5 size-2 rounded-full bg-housing-down shadow-(--k-recessed)" aria-hidden="true"></span>
             <span class="absolute bottom-3.5 right-3.5 size-2 rounded-full bg-housing-down shadow-(--k-recessed)" aria-hidden="true"></span>
-            <div class="flex items-center gap-4 pb-4 md:pb-5 border-b border-[color:var(--k-seam)]">
-              <img class="size-12 md:size-14 shrink-0" src="/icons/favicon.svg" alt="" width="56" height="56" />
-              <div class="min-w-0">
-                <p class="text-lg font-bold tracking-[-0.01em]">White Noise</p>
-                <p class="text-sm text-ink-2">Version 1.0.0 · Android 8.0 and later</p>
-              </div>
-            </div>
             <dl class="grid grid-cols-2">
               {specs.map(({ label, value }) => (
-                <div class="py-3 md:py-4 border-b border-[color:var(--k-seam)] odd:pr-3 even:pl-3 md:odd:pr-4 md:even:pl-4 even:border-l">
+                <div class="py-2.5 md:py-4 border-b border-[color:var(--k-seam)] odd:pr-3 even:pl-3 md:odd:pr-4 md:even:pl-4 even:border-l">
                   <dt class="engraved">{label}</dt>
-                  <dd class="mt-1 md:mt-1.5 md:text-lg font-semibold leading-snug">{value}</dd>
+                  <dd class="mt-0.5 md:mt-1.5 md:text-lg font-semibold leading-snug">{value}</dd>
                 </div>
               ))}
             </dl>
-            <p class="pt-4 text-sm md:text-base text-ink-2 text-pretty">We don’t collect anything, here or in the app.<br />Both are open source.</p>
-            <div class="flex flex-wrap items-center gap-3 pt-5 md:pt-6">
+            <p class="max-md:order-last pt-3 md:pt-4 text-[13px] leading-[1.45] md:text-base text-ink-2 text-pretty">The app collects nothing and has no internet permission.<br class="max-md:hidden" /> This site has no cookies, analytics or ads.<br />All the code is public on GitHub.</p>
+            <div class="flex flex-wrap items-center gap-3 pt-4 md:pt-6">
               <a class="btn btn-go btn-lg" href={RELEASES_URL}>
                 <svg class="size-6!" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M469-327q-5-2-10-7L308-485q-9-9.27-8.5-21.64.5-12.36 9.11-21.36 9.39-9 21.89-9t21.5 9l98 99v-341q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v341l99-99q8.8-9 20.9-8.5 12.1.5 21.49 9.5 8.61 9 8.61 21.5t-9 21.5L501-334q-5 5-10.13 7-5.14 2-11 2-5.87 0-10.87-2ZM220-160q-24 0-42-18t-18-42v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113h520v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113q0 24-18 42t-42 18H220Z"/></svg>
                 Download from GitHub
