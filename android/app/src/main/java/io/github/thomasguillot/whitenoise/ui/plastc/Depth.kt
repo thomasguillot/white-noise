@@ -131,47 +131,68 @@ internal fun cssBlurToRadius(blur: Float, density: Float): Dp {
     return ((sigma - 0.5f) / 0.57735f / density).dp
 }
 
+/** A recipe on one shape, with its body swapped for [body] when given (the `.key` cap, a quiet button's `housing-down`). */
+internal data class Face(val recipe: Recipe, val body: Brush? = null)
+
+/**
+ * Stacks [faces] on one shape, each at the opacity [weight] returns for its index. [weight] is read at
+ * draw time, so animating it only redraws. Weights should sum to at most 1: bodies blend as a weighted
+ * average drawn at the total, so a full set of weights crossfades without the background showing through.
+ */
+internal fun Modifier.blend(shape: Shape, depth: Float, faces: List<Face>, weight: (Int) -> Float): Modifier =
+    this then DepthElement(faces, shape, depth, weight)
+
 private data class DepthElement(
-    val recipe: Recipe,
+    val faces: List<Face>,
     val shape: Shape,
     val depth: Float,
+    val weight: ((Int) -> Float)?,
 ) : ModifierNodeElement<DepthNode>() {
-    override fun create() = DepthNode(recipe, shape, depth)
+    constructor(recipe: Recipe, shape: Shape, depth: Float) : this(listOf(Face(recipe)), shape, depth, null)
 
-    override fun update(node: DepthNode) = node.update(recipe, shape, depth)
+    override fun create() = DepthNode(faces, shape, depth, weight)
+
+    override fun update(node: DepthNode) = node.update(faces, shape, depth, weight)
 
     override fun InspectorInfo.inspectableProperties() {
-        name = recipe.name.lowercase()
+        name = faces.joinToString("+") { it.recipe.name.lowercase() }
         properties["shape"] = shape
         properties["depth"] = depth
     }
 }
 
 private data class PaintKey(
-    val recipe: Recipe,
+    val faces: List<Face>,
     val shape: Shape,
     val depth: Float,
     val colors: PlastcColors,
     val density: Float,
 )
 
+private class FacePaint(val below: List<Painter>, val bodies: List<Brush>, val above: List<Painter>)
+
 private class DepthNode(
-    private var recipe: Recipe,
+    private var faces: List<Face>,
     private var shape: Shape,
     private var depth: Float,
+    private var weight: ((Int) -> Float)?,
 ) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
     private var key: PaintKey? = null
-    private var below: List<Painter> = emptyList()
-    private var above: List<Painter> = emptyList()
-    private var bodies: List<Brush> = emptyList()
+    private var paints: List<FacePaint> = emptyList()
+    private var weights = FloatArray(faces.size)
     private var outline: Outline? = null
     private var outlineSize = Size.Unspecified
     private var outlineDirection: LayoutDirection? = null
 
-    fun update(recipe: Recipe, shape: Shape, depth: Float) {
-        if (recipe == this.recipe && shape == this.shape && depth == this.depth) return
+    fun update(faces: List<Face>, shape: Shape, depth: Float, weight: ((Int) -> Float)?) {
+        this.weight = weight
+        if (faces == this.faces && shape == this.shape && depth == this.depth) {
+            invalidateDraw()
+            return
+        }
         if (shape != this.shape) outline = null
-        this.recipe = recipe
+        if (faces.size != this.faces.size) weights = FloatArray(faces.size)
+        this.faces = faces
         this.shape = shape
         this.depth = depth
         invalidateDraw()
@@ -179,23 +200,44 @@ private class DepthNode(
 
     override fun ContentDrawScope.draw() {
         prepare(currentValueOf(LocalPlastc), density)
-        below.forEach { with(it) { draw(size) } }
+        var total = 0f
+        for (i in weights.indices) {
+            weights[i] = weight?.invoke(i)?.coerceIn(0f, 1f) ?: 1f
+            total += weights[i]
+        }
+        paints.forEachIndexed { i, paint ->
+            if (weights[i] > 0f) paint.below.forEach { with(it) { draw(size, weights[i]) } }
+        }
         val outline = outlineFor(size, layoutDirection, this)
-        bodies.forEach { drawOutline(outline, it) }
-        above.forEach { with(it) { draw(size) } }
+        var seen = 0f
+        paints.forEachIndexed { i, paint ->
+            val w = weights[i]
+            if (w > 0f) {
+                val alpha = if (seen == 0f) total.coerceAtMost(1f) else w / (seen + w)
+                seen += w
+                paint.bodies.forEach { drawOutline(outline, it, alpha) }
+            }
+        }
+        paints.forEachIndexed { i, paint ->
+            if (weights[i] > 0f) paint.above.forEach { with(it) { draw(size, weights[i]) } }
+        }
         drawContent()
     }
 
     private fun prepare(colors: PlastcColors, density: Float) {
-        val next = PaintKey(recipe, shape, depth, colors, density)
+        val next = PaintKey(faces, shape, depth, colors, density)
         if (next == key) return
         key = next
         val shadows = requireGraphicsContext().shadowContext
-        // CSS paints the first shadow on top, so each group draws back to front.
-        val layers = recipe.layers(colors, depth).asReversed()
-        below = layers.filterNot { it.inset }.map { shadows.createDropShadowPainter(shape, it.toShadow(density)) }
-        above = layers.filter { it.inset }.map { shadows.createInnerShadowPainter(shape, it.toShadow(density)) }
-        bodies = recipe.body(colors)
+        paints = faces.map { face ->
+            // CSS paints the first shadow on top, so each group draws back to front.
+            val layers = face.recipe.layers(colors, depth).asReversed()
+            FacePaint(
+                below = layers.filterNot { it.inset }.map { shadows.createDropShadowPainter(shape, it.toShadow(density)) },
+                bodies = face.body?.let(::listOf) ?: face.recipe.body(colors),
+                above = layers.filter { it.inset }.map { shadows.createInnerShadowPainter(shape, it.toShadow(density)) },
+            )
+        }
     }
 
     private fun outlineFor(size: Size, direction: LayoutDirection, scope: ContentDrawScope): Outline {
