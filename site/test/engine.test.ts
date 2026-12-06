@@ -118,15 +118,30 @@ describe('engine', () => {
     expect(engine.state.playing).toBe(true);
   });
 
-  it('fades out over the last minute then stops', async () => {
-    const { ctx, engine, advance } = setup();
+  it('schedules the final-minute fade on the audio clock', async () => {
+    const { ctx, engine } = setup();
+    ctx.currentTime = 10;
     await engine.play('brown', 15);
     const master = ctx.gains[0].gain;
-    vi.advanceTimersByTime(840_000);
-    advance(840_000);
-    expect(master.calls.some((c) => c[0] === 'ramp' && c[1] === 0)).toBe(true);
-    expect(engine.state.playing).toBe(true);
-    vi.advanceTimersByTime(60_000);
+    expect(master.calls).toContainEqual(['set', 1, 850]);
+    expect(master.calls).toContainEqual(['ramp', 0, 910]);
+  });
+
+  it('keeps the fade-in when the timer changes during it', async () => {
+    const { ctx, engine } = setup();
+    await engine.play('brown', 15);
+    ctx.currentTime = 1;
+    engine.setTimer(30);
+    const master = ctx.gains[0].gain;
+    expect(master.calls.some((c) => c[0] === 'ramp' && c[1] === 1 && c[2] === 2)).toBe(true);
+    expect(master.calls.some((c) => c[0] === 'ramp' && c[1] === 1 && c[2] < 2)).toBe(false);
+  });
+
+  it('stops after the timer ends', async () => {
+    const { ctx, engine, advance } = setup();
+    await engine.play('brown', 15);
+    vi.advanceTimersByTime(900_000);
+    advance(900_000);
     advance(60_000);
     expect(engine.state.playing).toBe(false);
     expect(engine.state.end).toBeNull();
@@ -141,11 +156,36 @@ describe('engine', () => {
     const master = ctx.gains[0].gain;
     engine.setTimer(null);
     expect(engine.state.end).toBeNull();
+    expect(master.calls.some((c) => c[0] === 'cancel')).toBe(true);
     expect(master.calls.at(-1)?.slice(0, 2)).toEqual(['ramp', 1]);
     vi.advanceTimersByTime(3_600_000);
     expect(engine.state.playing).toBe(true);
     engine.setTimer(30);
     expect(engine.state.end).toBe(1_000_000 + 870_000 + 1_800_000);
+  });
+
+  it('does not leak a source on pause then immediate play', async () => {
+    const { ctx, engine } = setup();
+    await engine.play('brown', null);
+    engine.pause();
+    await engine.play('brown', null);
+    expect(ctx.sources[0].stop).toHaveBeenCalled();
+    expect(ctx.sources).toHaveLength(2);
+    expect(ctx.sources[1].stop).not.toHaveBeenCalled();
+  });
+
+  it('plays the latest sound when it changes during the initial load', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const { ctx, engine } = setup(async () => { await gate; return new ArrayBuffer(8); });
+    const p = engine.play('brown', null);
+    engine.setSound('pink');
+    release();
+    await p;
+    const buffers = ctx.decodeAudioData.mock.calls.length;
+    expect(buffers).toBe(2);
+    expect(ctx.sources).toHaveLength(1);
+    expect(engine.state.playing).toBe(true);
   });
 
   it('pause cancels the timer', async () => {

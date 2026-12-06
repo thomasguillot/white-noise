@@ -49,7 +49,8 @@ export function createEngine(deps: EngineDeps): Engine {
   let sound: Sound = 'brown';
   let state: EngineState = { playing: false, end: null, error: null };
   let token = 0;
-  let fadeTimer: ReturnType<typeof setTimeout> | undefined;
+  let fadeInEnd = 0;
+  let staleVoice: Voice | null = null;
   let endTimer: ReturnType<typeof setTimeout> | undefined;
   let suspendTimer: ReturnType<typeof setTimeout> | undefined;
   const buffers = new Map<Sound, AudioBuffer>();
@@ -61,9 +62,8 @@ export function createEngine(deps: EngineDeps): Engine {
   };
 
   const clearTimers = () => {
-    clearTimeout(fadeTimer);
     clearTimeout(endTimer);
-    fadeTimer = endTimer = undefined;
+    endTimer = undefined;
   };
 
   async function load(s: Sound): Promise<AudioBuffer> {
@@ -104,13 +104,11 @@ export function createEngine(deps: EngineDeps): Engine {
     set({ end });
     if (end === null) return;
     const now = deps.now();
-    fadeTimer = setTimeout(() => {
-      if (!ctx || !master) return;
-      const t = ctx.currentTime;
-      master.gain.cancelScheduledValues(t);
-      master.gain.setValueAtTime(master.gain.value, t);
-      master.gain.linearRampToValueAtTime(0, t + (end - deps.now()) / 1000);
-    }, Math.max(0, fadeStartAt(end) - now));
+    if (ctx && master) {
+      const c = ctx.currentTime;
+      master.gain.setValueAtTime(1, c + (fadeStartAt(end) - now) / 1000);
+      master.gain.linearRampToValueAtTime(0, c + (end - now) / 1000);
+    }
     endTimer = setTimeout(() => finish(), Math.max(0, end - now));
   }
 
@@ -130,6 +128,8 @@ export function createEngine(deps: EngineDeps): Engine {
       return;
     }
     clearTimeout(suspendTimer);
+    stopVoice(staleVoice);
+    staleVoice = null;
     if (!ctx) {
       ctx = deps.createContext();
       master = ctx.createGain();
@@ -141,7 +141,11 @@ export function createEngine(deps: EngineDeps): Engine {
     sound = s;
     set({ error: null });
     try {
-      const buffer = await load(s);
+      let buffer = await load(s);
+      while (sound !== s) {
+        s = sound;
+        buffer = await load(s);
+      }
       await resumed;
       if (mine !== token) return;
       stopVoice(voice);
@@ -150,6 +154,7 @@ export function createEngine(deps: EngineDeps): Engine {
       master!.gain.cancelScheduledValues(t);
       master!.gain.setValueAtTime(0, t);
       master!.gain.linearRampToValueAtTime(1, t + FADE_IN_S);
+      fadeInEnd = t + FADE_IN_S;
       set({ playing: true });
       scheduleTimer(minutes);
     } catch {
@@ -171,10 +176,11 @@ export function createEngine(deps: EngineDeps): Engine {
     master.gain.setValueAtTime(master.gain.value, t);
     master.gain.linearRampToValueAtTime(0, t + FADE_OUT_S);
     set({ playing: false, end: null });
-    const stale = voice;
+    staleVoice = voice;
     voice = null;
     suspendTimer = setTimeout(() => {
-      stopVoice(stale);
+      stopVoice(staleVoice);
+      staleVoice = null;
       void ctx?.suspend();
     }, FADE_OUT_S * 1000);
   }
@@ -218,7 +224,7 @@ export function createEngine(deps: EngineDeps): Engine {
     const t = ctx.currentTime;
     master.gain.cancelScheduledValues(t);
     master.gain.setValueAtTime(master.gain.value, t);
-    master.gain.linearRampToValueAtTime(1, t + 0.1);
+    master.gain.linearRampToValueAtTime(1, Math.max(fadeInEnd, t + 0.1));
     scheduleTimer(minutes);
   }
 
