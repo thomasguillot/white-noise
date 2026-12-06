@@ -4,14 +4,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 
 /** Where [ink] covers an image drawn over [paper]: the box of pixels at least half ink, and the coverage-weighted centre. */
 internal data class InkMeasure(val box: Rect, val centroid: Offset)
 
-internal fun ImageBitmap.ink(ink: Color, paper: Color, within: Rect? = null): InkMeasure {
-    val pixels = toPixelMap()
+internal fun ImageBitmap.ink(ink: Color, paper: Color, within: Rect? = null): InkMeasure = toPixelMap().ink(ink, paper, within)
+
+internal fun PixelMap.ink(ink: Color, paper: Color, within: Rect? = null): InkMeasure {
+    val pixels = this
     val area = within ?: Rect(0f, 0f, width.toFloat(), height.toFloat())
     val from = paper.luminance()
     val span = ink.luminance() - from
@@ -45,7 +48,5 @@ internal fun ImageBitmap.ink(ink: Color, paper: Color, within: Rect? = null): In
     )
 }
 
-internal fun ImageBitmap.at(x: Int, y: Int): Color = toPixelMap()[x, y]
-
 /** A centred square [side] px across, to measure a glyph away from its part's edges. */
-internal fun ImageBitmap.middle(side: Float): Rect = Rect(Offset(width / 2f, height / 2f), side / 2f)
+internal fun PixelMap.middle(side: Float): Rect = Rect(Offset(width / 2f, height / 2f), side / 2f)

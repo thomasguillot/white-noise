@@ -44,6 +44,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** One pause bar's width as a share of the key: 175 of the glyph's 560 viewport units of ink height, drawn at 40%. */
+private const val PAUSE_BAR_SPAN = 175f / 560f * 0.4f
+
 @RunWith(RobolectricTestRunner::class)
 class ComponentsTest {
     @get:Rule
@@ -82,8 +85,8 @@ class ComponentsTest {
         listOf(false to "Play", true to "Pause").forEach { (state, name) ->
             playing = state
             rule.waitForIdle()
-            val key = rule.onNodeWithContentDescription(name).captureToImage()
-            val ink = key.ink(PlastcColors.Light.ink, paper = key.at(key.width / 2, key.height / 8), key.middle(key.width * 0.6f))
+            val key = rule.onNodeWithContentDescription(name).captureToImage().toPixelMap()
+            val ink = key.ink(PlastcColors.Light.ink, paper = key[key.width / 2, key.height / 8], key.middle(key.width * 0.6f))
             val height = ink.box.height / key.width
             assertTrue("$name glyph is ${height * 100}% of the key", abs(height - 0.4f) <= 0.02f)
             val dx = (ink.centroid.x - key.width / 2f) / key.width
@@ -102,7 +105,7 @@ class ComponentsTest {
         }
         val dp = with(rule.density) { 1.dp.toPx() }
 
-        val latched = edges("Pause", dp, span = 175f / 560f * 0.4f)
+        val latched = edges("Pause", dp, span = PAUSE_BAR_SPAN)
         assertTrue("pause's leading edge ${latched.lead} is not lit above the ink ${latched.ink}", latched.lead > latched.ink + 0.1f)
         assertTrue("pause casts no shadow: ${latched.trail} vs well ${latched.paper}", latched.trail < latched.paper - 0.02f)
 
@@ -133,15 +136,14 @@ class ComponentsTest {
      * right edge. A lit edge does not read as ink, so [span] (of the key's width) places the left edge from the right.
      */
     private fun edges(name: String, dp: Float, colors: PlastcColors = PlastcColors.Light, span: Float? = null): Edges {
-        val key = rule.onNodeWithContentDescription(name).captureToImage()
-        val pixels = key.toPixelMap()
-        val y = key.height / 2
+        val pixels = rule.onNodeWithContentDescription(name).captureToImage().toPixelMap()
+        val y = pixels.height / 2
         val ink = colors.ink.luminance()
-        val paper = pixels[key.width / 2 - (key.width * 0.3f).toInt(), y].luminance()
+        val paper = pixels[pixels.width / 2 - (pixels.width * 0.3f).toInt(), y].luminance()
         val isInk = { x: Int -> pixels[x, y].luminance().let { abs(it - ink) < abs(it - paper) } }
-        val first = (0 until key.width).first(isInk)
-        val end = (first until key.width).first { !isInk(it) }
-        val start = span?.let { end - (it * key.width).roundToInt() } ?: first
+        val first = (0 until pixels.width).first(isInk)
+        val end = (first until pixels.width).first { !isInk(it) }
+        val start = span?.let { end - (it * pixels.width).roundToInt() } ?: first
         val step = (0.4f * dp).toInt()
         return Edges(
             ink,
@@ -159,13 +161,13 @@ class ComponentsTest {
         stepper(SleepTimer.HOUR_8)
         val dp = with(rule.density) { 1.dp.toPx() }
 
-        val minus = rule.onNodeWithContentDescription("Shorter timer").captureToImage()
-        val remove = minus.ink(PlastcColors.Light.ink, paper = minus.at(minus.width / 2, (8 * dp).toInt()), minus.middle(26 * dp)).box
+        val minus = rule.onNodeWithContentDescription("Shorter timer").captureToImage().toPixelMap()
+        val remove = minus.ink(PlastcColors.Light.ink, paper = minus[minus.width / 2, (8 * dp).toInt()], minus.middle(26 * dp)).box
         assertTrue("remove is ${remove.width / dp}dp wide", abs(remove.width / dp - 14f) <= 1f)
         assertTrue("remove is ${remove.height / dp}dp tall", abs(remove.height / dp - 1.5f) <= 0.75f)
 
-        val plus = rule.onNodeWithContentDescription("Longer timer").captureToImage()
-        val add = plus.ink(PlastcColors.Light.ink, paper = plus.at(plus.width / 2, (8 * dp).toInt()), plus.middle(26 * dp)).box
+        val plus = rule.onNodeWithContentDescription("Longer timer").captureToImage().toPixelMap()
+        val add = plus.ink(PlastcColors.Light.ink, paper = plus[plus.width / 2, (8 * dp).toInt()], plus.middle(26 * dp)).box
         assertTrue("add is ${add.width / dp}dp wide", abs(add.width / dp - 14f) <= 1f)
         assertTrue("add is ${add.height / dp}dp tall", abs(add.height / dp - 14f) <= 1f)
     }

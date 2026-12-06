@@ -122,7 +122,11 @@ private val PlayInkCentre = Offset(466.8f, 477f)
 private data class GlyphShape(val glyph: Path, val anchor: Offset) : Shape {
     private val ink = glyph.getBounds().height
 
-    /** The dp size of one viewport unit on a key [side] across. */
+    /**
+     * The dp size of one viewport unit on a key [side] across. [side] must be the size the shape is drawn at:
+     * the edge depth is fixed at composition while the outline scales with the measured size, which match
+     * because the glyph fills the key's fixed-size box.
+     */
     fun unit(side: Dp): Float = INK * side.value / ink
 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {

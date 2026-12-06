@@ -126,7 +126,7 @@ internal fun Recipe.layers(c: PlastcColors, d: Float = 1f): List<Layer> = when (
     )
     Recipe.Emboss -> listOf(
         inset(5f * d, 5f * d, 0f, 0f, c.highlight(0.85f)),
-        inset(-5f * d, -5f * d, 4f * d, 0f, c.shadow(0.08f)),
+        inset(-5f * d, -5f * d, 3f * d, 0f, c.shadow(0.08f)),
         outer(5f * d, 5f * d, 5f * d, 0f, c.shadow(0.22f)),
     )
 }
