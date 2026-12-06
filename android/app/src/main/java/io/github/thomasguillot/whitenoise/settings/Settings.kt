@@ -1,10 +1,10 @@
 package io.github.thomasguillot.whitenoise.settings
 
-enum class Sound(val key: String) {
-    BROWN("brown"),
-    PINK("pink"),
-    WHITE("white"),
-    FAN("fan");
+enum class Sound(val key: String, val label: String) {
+    BROWN("brown", "Brown"),
+    PINK("pink", "Pink"),
+    WHITE("white", "White"),
+    FAN("fan", "Fan");
 
     companion object {
         fun fromKey(key: String?): Sound = entries.firstOrNull { it.key == key } ?: BROWN

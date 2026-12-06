@@ -22,7 +22,7 @@ class SleepTimerScheduler(private val context: Context) {
 
     private fun pendingIntent(endElapsed: Long): PendingIntent {
         val intent = Intent(ACTION_BEGIN_TIMER_FADE)
-            .setPackage(context.packageName)
+            .setClass(context, SleepTimerReceiver::class.java)
             .putExtra(EXTRA_END, endElapsed)
         return PendingIntent.getBroadcast(
             context,

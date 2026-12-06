@@ -1,7 +1,10 @@
 package io.github.thomasguillot.whitenoise.timer
 
 import android.app.AlarmManager
+import android.app.Application
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -14,7 +17,7 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class SleepTimerSchedulerTest {
-    private lateinit var context: Context
+    private lateinit var context: Application
     private lateinit var alarmManager: AlarmManager
     private lateinit var scheduler: SleepTimerScheduler
 
@@ -25,26 +28,30 @@ class SleepTimerSchedulerTest {
         scheduler = SleepTimerScheduler(context)
     }
 
+    private fun fireNextAlarm(): Intent {
+        val shadow = shadowOf(alarmManager)
+        shadow.fireAlarm(shadow.peekNextScheduledAlarm()!!)
+        return shadowOf(context).broadcastIntents.last()
+    }
+
     @Test
     fun schedulesDozeSafeAlarmAtFadeStart() {
         scheduler.schedule(901_000L)
 
         val alarm = shadowOf(alarmManager).peekNextScheduledAlarm()!!
-        assertEquals(AlarmManager.ELAPSED_REALTIME_WAKEUP, alarm.type)
+        assertEquals(AlarmManager.ELAPSED_REALTIME_WAKEUP, alarm.getType())
         assertEquals(841_000L, alarm.triggerAtMs)
-        assertTrue(alarm.allowWhileIdle)
+        assertTrue(alarm.isAllowWhileIdle)
     }
 
     @Test
     fun alarmBroadcastsExplicitIntentWithEnd() {
         scheduler.schedule(901_000L)
 
-        val alarm = shadowOf(alarmManager).peekNextScheduledAlarm()!!
-        val intent = shadowOf(alarm.operation).savedIntent
+        val intent = fireNextAlarm()
         assertEquals("io.github.thomasguillot.whitenoise.BEGIN_TIMER_FADE", intent.action)
-        assertEquals(context.packageName, intent.`package`)
+        assertEquals(ComponentName(context, SleepTimerReceiver::class.java), intent.component)
         assertEquals(901_000L, intent.getLongExtra("end", -1L))
-        assertTrue(shadowOf(alarm.operation).isBroadcastIntent)
     }
 
     @Test
@@ -63,5 +70,6 @@ class SleepTimerSchedulerTest {
         val alarms = shadowOf(alarmManager).scheduledAlarms
         assertEquals(1, alarms.size)
         assertEquals(1_741_000L, alarms[0].triggerAtMs)
+        assertEquals(1_801_000L, fireNextAlarm().getLongExtra("end", -1L))
     }
 }
