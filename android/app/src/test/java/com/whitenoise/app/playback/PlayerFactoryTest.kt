@@ -36,22 +36,14 @@ class PlayerFactoryTest {
     }
 
     @Test
-    fun offloadIsEnabledOnlyWhenGapless() {
-        val preferences = PlayerFactory.offloadPreferences()
-
-        assertEquals(AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED, preferences.audioOffloadMode)
-        assertTrue(preferences.isGaplessSupportRequired)
-    }
-
-    @Test
-    fun createdPlayerLoopsWithMediaAttributesAndOffload() {
+    fun createdPlayerLoopsWithMediaAttributesAndNoOffload() {
         val player = PlayerFactory.create(context)
         try {
             assertEquals(Player.REPEAT_MODE_ONE, player.repeatMode)
             assertEquals(PlayerFactory.audioAttributes(), player.audioAttributes)
             assertEquals(
-                PlayerFactory.offloadPreferences(),
-                player.trackSelectionParameters.audioOffloadPreferences,
+                AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED,
+                player.trackSelectionParameters.audioOffloadPreferences.audioOffloadMode,
             )
         } finally {
             player.release()

@@ -9,7 +9,6 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.whitenoise.app.R
@@ -20,13 +19,6 @@ object PlayerFactory {
         AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-            .build()
-
-    @OptIn(UnstableApi::class)
-    fun offloadPreferences(): AudioOffloadPreferences =
-        AudioOffloadPreferences.Builder()
-            .setAudioOffloadMode(AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED)
-            .setIsGaplessSupportRequired(true)
             .build()
 
     fun mediaItemFor(context: Context, sound: Sound): MediaItem =
@@ -59,10 +51,6 @@ object PlayerFactory {
             .setStuckPlayingNotEndingTimeoutMs(Int.MAX_VALUE)
             .build()
         player.repeatMode = Player.REPEAT_MODE_ONE
-        player.trackSelectionParameters = player.trackSelectionParameters
-            .buildUpon()
-            .setAudioOffloadPreferences(offloadPreferences())
-            .build()
         return player
     }
 }

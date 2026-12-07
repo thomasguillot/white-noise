@@ -2,6 +2,12 @@
 
 All notable changes to White Noise are documented in this file.
 
+## 1.0.1 (2026-12-07)
+
+- Fixed a silence on Android each time the sound reached the end of its loop.
+  The app no longer hands playback to the phone's low-power audio hardware,
+  which let the sound run out before the next loop started.
+
 ## 1.0.0 (2026-12-06)
 
 First release: a one-button white noise player for sleep, on Android and the web.
