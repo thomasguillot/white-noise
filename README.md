@@ -75,7 +75,7 @@ cd android
 ./gradlew assembleRelease
 ```
 
-`assembleRelease` produces an unsigned APK, which is what F-Droid builds. To sign a release with a local keystore, run `android/scripts/release.sh`. It reads the keystore password from the macOS Keychain and expects the keystore at `~/.android/white-noise-release.jks`, or at `WN_KEYSTORE_FILE`.
+`assembleRelease` produces an unsigned APK. To sign a release with a local keystore, run `android/scripts/release.sh`. It reads the keystore password from the macOS Keychain and expects the keystore at `~/.android/white-noise-release.jks`, or at `WN_KEYSTORE_FILE`.
 
 Website and web player (`site/`):
 
@@ -95,8 +95,7 @@ white-noise/
 ├── android/    # Android app: Kotlin, Jetpack Compose, Media3
 ├── site/       # Website and web player: Astro, Tailwind CSS v4
 ├── audio/      # Shared noise loops and the scripts that generate and verify them
-├── branding/   # App icon sources and fonts
-└── fastlane/   # App store metadata
+└── branding/   # App icon sources and fonts
 ```
 
 ## Website

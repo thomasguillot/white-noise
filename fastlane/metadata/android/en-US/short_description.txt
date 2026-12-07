@@ -1,1 +1,0 @@
-A one-button noise player for sleep, with a timer that fades out
