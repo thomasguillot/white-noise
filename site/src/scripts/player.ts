@@ -306,6 +306,38 @@ dialog.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') dialog.classList.add('no-motion');
 });
 dialog.addEventListener('pointerdown', () => dialog.classList.remove('no-motion'));
+
+for (const grip of dialog.querySelectorAll<HTMLElement>('[data-sheet-grip]')) {
+  grip.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || (event.target as Element).closest('button')) return;
+    const startY = event.clientY;
+    let lastY = startY;
+    let lastT = event.timeStamp;
+    let velocity = 0;
+    grip.setPointerCapture(event.pointerId);
+    dialog.toggleAttribute('data-dragging', true);
+    const move = (e: PointerEvent) => {
+      const dy = e.clientY - startY;
+      const dt = e.timeStamp - lastT;
+      if (dt > 0) velocity = (e.clientY - lastY) / dt;
+      lastY = e.clientY;
+      lastT = e.timeStamp;
+      dialog.style.translate = `0 ${dy > 0 ? dy : -Math.sqrt(-dy) * 2}px`;
+    };
+    const end = (e: PointerEvent) => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', end);
+      grip.removeEventListener('pointercancel', end);
+      const dy = e.clientY - startY;
+      dialog.removeAttribute('data-dragging');
+      dialog.style.removeProperty('translate');
+      if (e.type === 'pointerup' && (dy > dialog.offsetHeight / 4 || (dy > 24 && velocity > 0.5))) dialog.close();
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+  });
+}
 dialog.addEventListener('click', (event) => {
   if (event.target !== dialog) return;
   const r = dialog.getBoundingClientRect();
