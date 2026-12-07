@@ -68,6 +68,8 @@
 
 @media (forced-colors: active) {
   .deboss, .emboss { filter: none; }
+  .settings-sheet { border: 1px solid CanvasText; border-bottom: 0; }
+  .sheet-handle { background: CanvasText; box-shadow: none; }
   .seg > [role="radio"]::before { display: none; }
   .seg > [role="radio"][aria-checked="true"] { forced-color-adjust: none; color: HighlightText; background: Highlight; box-shadow: none; }
   .seg > [role="radio"][aria-checked="true"]:focus-visible { outline: 2px solid HighlightText; outline-offset: -4px; }
@@ -86,16 +88,75 @@
 .hint-bar {
   z-index: 10;
   background: linear-gradient(to top, var(--k-housing) 55%, color-mix(in srgb, var(--k-housing) 0%, transparent));
-  transition: opacity var(--dur-dialog-in) var(--ease-out);
+  transition: opacity var(--dur-sheet-in) var(--ease-out);
 }
 body:has(dialog[open]) .hint-bar {
   opacity: 0;
-  transition-duration: var(--dur-dialog-out);
+  transition-duration: var(--dur-sheet-out);
 }
 body:has(dialog.no-motion) .hint-bar { transition-duration: 0ms; }
 #player:focus, #android:focus { outline: none; }
 
+.settings-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(560px, 100vw);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: 0 auto;
+  padding: 0 24px calc(24px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--k-ink);
+  background: var(--k-housing);
+  box-shadow: var(--k-float);
+  translate: 0 0;
+  transition-property: translate, display, overlay;
+  transition-duration: var(--dur-sheet-out);
+  transition-timing-function: var(--ease-drawer);
+  transition-behavior: allow-discrete;
+}
+.settings-sheet:not([open]) { translate: 0 100%; }
+.settings-sheet[open] { transition-duration: var(--dur-sheet-in); }
+.settings-sheet[data-dragging] { transition: none; }
+.settings-sheet::backdrop {
+  background: var(--k-scrim);
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: var(--dur-sheet-out);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+.settings-sheet[open]::backdrop { opacity: 1; transition-duration: var(--dur-sheet-in); }
+@starting-style {
+  .settings-sheet[open] { translate: 0 100%; }
+  .settings-sheet[open]::backdrop { opacity: 0; }
+}
+
+[data-sheet-grip] { touch-action: none; user-select: none; }
+.sheet-grip {
+  display: flex;
+  justify-content: center;
+  margin: 0 -24px;
+  padding: 10px 0 14px;
+  cursor: grab;
+}
+.settings-sheet[data-dragging] .sheet-grip { cursor: grabbing; }
+.sheet-handle {
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--k-well);
+  box-shadow: var(--k-latched);
+}
+
+
 @media (prefers-reduced-motion: reduce) {
+  .settings-sheet { transition-property: opacity, display, overlay; }
+  .settings-sheet:not([open]) { translate: 0 0; opacity: 0; }
+  .settings-sheet[open] { opacity: 1; }
   .hint-face { filter: none; }
   .key[aria-pressed] .glyph { filter: none; }
   .timer-lcd, .timer-lcd[data-on] { translate: none; filter: none; }
@@ -125,4 +186,8 @@ body:has(dialog.no-motion) .hint-bar { transition-duration: 0ms; }
 .screens > footer {
   grid-row: 3;
   grid-column: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @starting-style { .settings-sheet[open] { translate: 0 0; opacity: 0; } }
 }

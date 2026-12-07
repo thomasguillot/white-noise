@@ -23,14 +23,17 @@ const groups = [
   },
 ];
 ---
-<dialog class="dialog" id="settings" aria-labelledby="settings-title" closedby="any" data-settings>
-  <div class="flex items-center justify-between gap-4 -mt-1 -mr-2">
+<dialog class="settings-sheet" id="settings" aria-labelledby="settings-title" closedby="any" data-settings>
+  <div class="sheet-grip" data-sheet-grip>
+    <div class="sheet-handle" aria-hidden="true"></div>
+  </div>
+  <div class="flex items-center justify-between gap-4 -mr-2" data-sheet-grip>
     <h2 id="settings-title" class="text-lg font-bold tracking-[-0.01em]">Settings</h2>
     <button type="button" class="btn btn-quiet btn-icon btn-sm" aria-label="Close" data-close-settings>
       <svg class="size-6!" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-438 270-228q-9 9-21 9t-21-9q-9-9-9-21t9-21l210-210-210-210q-9-9-9-21t9-21q9-9 21-9t21 9l210 210 210-210q9-9 21-9t21 9q9 9 9 21t-9 21L522-480l210 210q9 9 9 21t-9 21q-9 9-21 9t-21-9L480-438Z"/></svg>
     </button>
   </div>
-  <div class="grid gap-6 mt-5">
+  <div class="grid gap-6 mt-4">
     {groups.map(({ name, label, options }) => name === 'timer' ? (
       <div>
         <p class="label" id="timer-label">Timer</p>
