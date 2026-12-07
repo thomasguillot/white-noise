@@ -1,6 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { describe, expect, it } from 'vitest';
 import { androidMinimum, androidRelease, parseAndroidBuild } from '../src/lib/android';
+import { apkUrl } from '../src/lib/links';
 import Index from '../src/pages/index.astro';
 import gradle from '../../android/app/build.gradle.kts?raw';
 
@@ -38,5 +39,17 @@ describe('the Android section', () => {
     const html = await container.renderToString(Index);
     expect(html).toMatch(new RegExp(`>Version</dt>\\s*<dd[^>]*>${versionName.replaceAll('.', '\\.')}</dd>`));
     expect(html).toMatch(new RegExp(`>Android</dt>\\s*<dd[^>]*>${androidMinimum(minSdk)}</dd>`));
+  });
+  it('links the download button to the APK for that version', async () => {
+    const versionName = gradle.match(/versionName\s*=\s*"([^"]+)"/)![1];
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(Index);
+    expect(html).toContain(`href="${apkUrl(versionName)}"`);
+  });
+});
+
+describe('apkUrl', () => {
+  it('points at the versioned APK on the GitHub release', () => {
+    expect(apkUrl('1.2.3')).toBe('https://github.com/thomasguillot/white-noise/releases/download/v1.2.3/white-noise-1.2.3.apk');
   });
 });
