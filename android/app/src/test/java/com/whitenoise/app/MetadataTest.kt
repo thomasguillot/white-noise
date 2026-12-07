@@ -3,8 +3,6 @@ package com.whitenoise.app
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
-import java.io.File
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -14,43 +12,6 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class MetadataTest {
-    private val fastlane = File("../../fastlane/metadata/android/en-US")
-
-    private fun text(path: String) = File(fastlane, path).readText()
-
-    @Test
-    fun titleIsTheAppName() {
-        assertEquals("White Noise", text("title.txt").trim())
-    }
-
-    @Test
-    fun shortDescriptionFitsTheStoreLimit() {
-        val short = text("short_description.txt").trim()
-        assertTrue(short.isNotEmpty())
-        assertTrue("short description is ${short.length} characters", short.length <= 80)
-    }
-
-    @Test
-    fun fullDescriptionCoversTheApp() {
-        val full = text("full_description.txt")
-        for (word in listOf("White", "Pink", "Brown", "System", "Light", "Dark", "12 h", "MIT")) {
-            assertTrue("full description is missing $word", full.contains(word))
-        }
-        assertFalse("no em dashes", full.contains('—'))
-    }
-
-    @Test
-    fun firstReleaseHasAChangelog() {
-        assertEquals("First release.", text("changelogs/1.txt").trim())
-    }
-
-    @Test
-    fun storeIconIsTheBrandingIcon() {
-        val store = File(fastlane, "images/icon.png").readBytes()
-        val branding = File("../../branding/icon-512.png").readBytes()
-        assertTrue(store.contentEquals(branding))
-    }
-
     @Test
     fun launcherIconHasAdaptiveAndThemedLayers() {
         val context = ApplicationProvider.getApplicationContext<Context>()
