@@ -1,0 +1,1 @@
+Fixed a silence each time the sound reached the end of its loop.

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import com.whitenoise.app.BuildConfig
 import com.whitenoise.app.settings.Appearance
 import com.whitenoise.app.settings.Settings
 import com.whitenoise.app.settings.SleepTimer
@@ -190,7 +191,7 @@ class NoiseScreenTest {
         listOf("Sound", "Timer", "Appearance").forEach {
             rule.onNodeWithText(it).assertIsDisplayed().assert(isHeading())
         }
-        rule.onNodeWithText("White Noise 1.0.0").assertExists()
+        rule.onNodeWithText("White Noise ${BuildConfig.VERSION_NAME}").assertExists()
         rule.onNodeWithText("Source code").assertExists()
     }
 
